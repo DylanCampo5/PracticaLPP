@@ -1,0 +1,21 @@
+# Archivos temporales y copias de seguridad
+*.tmp
+*.bak
+*~
+
+# Archivos generados por Ruby
+*.gem
+
+# Documentación generada mediante RDoc
+doc/
+
+# Resultados de cobertura de pruebas
+coverage/
+
+# Archivos de configuración locales del editor
+.vscode/
+.idea/
+
+# Archivos del sistema operativo
+.DS_Store
+Thumbs.db
