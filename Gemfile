@@ -9,4 +9,4 @@ gemspec
 # Dependencias necesarias para ejecutar las tareas y las pruebas.
 gem 'rake', '~> 13.1'
 gem 'minitest', '~> 5.20'
-
+gem 'simplecov'
