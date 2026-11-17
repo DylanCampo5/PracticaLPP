@@ -2,8 +2,12 @@
 
 # Módulo principal de la gema.
 module Emergencias
-  # Interpreta los recursos declarados en cada grupo.
+  # Interpreta los recursos declarados en cada grupo del DSL.
   class GrupoDSL
+    # Inicializa un grupo de recursos.
+    #
+    # @param destino [Array] colección donde se guardarán los recursos creados.
+    # @param definiciones [Hash] relación entre nombres del DSL y clases de recursos.
     def initialize(destino, definiciones)
       @destino = destino
       @definiciones = definiciones
@@ -24,10 +28,13 @@ module Emergencias
     end
   end
 
-  # Construye la configuración de recursos.
+  # Construye y almacena la configuración de recursos de emergencia.
   class DSL
+    # Devuelve las colecciones de recursos configuradas.
+    # @return [Hash] grupos de áreas, personal y vehículos de emergencia.
     attr_reader :recursos
 
+    # Inicializa las colecciones de recursos vacías.
     def initialize
       @recursos = {
         areas_atencion: [],
@@ -36,7 +43,7 @@ module Emergencias
       }
     end
 
-    # Grupo de áreas de atención.
+    # Define los recursos del grupo de áreas de atención.
     def areas_atencion(&bloque)
       definiciones = {
         triaje: Recursos::Triaje,
@@ -49,7 +56,7 @@ module Emergencias
       GrupoDSL.new(@recursos[:areas_atencion], definiciones).instance_eval(&bloque)
     end
 
-    # Grupo de personal.
+    # Define los recursos del grupo de personal.
     def personal(&bloque)
       definiciones = {
         medico_urgencias: Recursos::MedicoUrgencias,
@@ -63,7 +70,7 @@ module Emergencias
       GrupoDSL.new(@recursos[:personal], definiciones).instance_eval(&bloque)
     end
 
-    # Grupo de vehículos de emergencia.
+    # Define los recursos del grupo de vehículos de emergencia.
     def vehiculos_emergencia(&bloque)
       definiciones = {
         ambulancia_svb: Recursos::AmbulanciaSVB,
@@ -76,7 +83,10 @@ module Emergencias
     end
   end
 
-  # Punto de entrada del DSL.
+  # Punto de entrada del DSL para configurar los recursos de emergencia.
+  #
+  # @param bloque [Proc] bloque Ruby que declara los recursos.
+  # @return [Hash] colecciones con los recursos configurados.
   def self.configurar(&bloque)
     configuracion = DSL.new
     configuracion.instance_eval(&bloque)
