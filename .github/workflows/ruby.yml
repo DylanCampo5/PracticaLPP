@@ -1,0 +1,107 @@
+
+name: Ruby CI
+
+# Ejecutamos automáticamente al modificar main.
+# También podemos lanzarlo manualmente indicando la rama que queremos comprobar.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      rama:
+        description: 'Nombre de la rama que queremos comprobar'
+        required: true
+        type: string
+        default: 'dev'
+
+permissions:
+  contents: read
+
+jobs:
+
+  # Comprobaciones para la rama de desarrollo.
+  desarrollo:
+    if: github.event_name == 'workflow_dispatch' && inputs.rama == 'dev'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar el repositorio
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.rama || github.ref_name }}
+
+      - name: Configurar Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.3'
+
+      - name: Instalar dependencias
+        run: bundle install
+
+      - name: Ejecutar pruebas
+        run: bundle exec rake test
+
+      - name: Generar documentación RDoc
+        run: bundle exec rake doc
+
+  # Comprobaciones para la rama de documentación.
+  documentacion:
+    if: github.event_name == 'workflow_dispatch' && inputs.rama == 'doc'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar el repositorio
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.rama }}
+
+      - name: Comprobar README
+        run: |
+          if [ -s README.md ]; then
+            echo "README.md encontrado y no está vacío."
+          else
+            echo "ERROR: README.md no existe o está vacío."
+            exit 1
+          fi
+
+  # Comprobaciones para las ramas iniciales.
+  estructura:
+    if: (github.event_name == 'push' && github.ref_name == 'main') || (github.event_name == 'workflow_dispatch' && (inputs.rama == 'main' || inputs.rama == 'competenciales'))
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar el repositorio
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.rama || github.ref_name }}
+
+      - name: Comprobar estructura del proyecto
+        run: |
+          for directorio in lib test .github/workflows; do
+            if [ -d "$directorio" ]; then
+              echo "Directorio $directorio encontrado."
+            else
+              echo "ERROR: No existe $directorio."
+              exit 1
+            fi
+          done
+
+  # Comprobaciones generales para cualquier otra rama.
+  otras-ramas:
+    if: github.event_name == 'workflow_dispatch' && inputs.rama != 'dev' && inputs.rama != 'doc' && inputs.rama != 'main' && inputs.rama != 'competenciales'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar el repositorio
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.rama }}
+
+      - name: Comprobar proyecto Ruby
+        run: |
+          if [ -f Gemfile ] && [ -f Rakefile ]; then
+            echo "Proyecto Ruby encontrado."
+            ruby --version
+          else
+            echo "No se encuentra Gemfile o Rakefile. No hay pruebas generales que ejecutar."
+          fi
