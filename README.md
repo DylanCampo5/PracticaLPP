@@ -1,0 +1,129 @@
+# Emergencias
+
+Gema desarrollada en Ruby que permite gestionar recursos de un servicio de emergencias sanitarias mediante un lenguaje de dominio específico (DSL).
+
+## Objetivo
+
+El objetivo del proyecto es organizar y gestionar los diferentes recursos que pueden formar parte de un servicio de urgencias, utilizando un DSL interno que facilite su configuración.
+
+## Recursos disponibles
+
+La gema agrupa los recursos en tres categorías:
+
+### Áreas de atención
+
+- Triaje.
+- Reanimación.
+- Box de atención aguda.
+- Consulta rápida.
+- Observación.
+
+### Personal
+
+- Médico de urgencias.
+- Enfermero.
+- Técnico en Cuidados Auxiliares de Enfermería (TCAE).
+- Técnico en Emergencias Sanitarias (TES).
+- Médico coordinador.
+- Celador.
+
+### Vehículos de emergencia
+
+- Ambulancia de Soporte Vital Básico (SVB).
+- Ambulancia de Soporte Vital Avanzado (SVA).
+- Vehículo de Intervención Rápida (VIR).
+- Helicóptero medicalizado.
+
+## Uso del DSL
+
+La gema permite declarar los recursos mediante bloques de Ruby.
+
+Ejemplo:
+
+```ruby
+require 'emergencias'
+
+recursos = Emergencias.configurar do
+  areas_atencion do
+    triaje
+    reanimacion
+    observacion
+  end
+
+  personal do
+    medico_urgencias
+    enfermero
+    celador
+  end
+
+  vehiculos_emergencia do
+    ambulancia_svb
+    ambulancia_sva
+    helicoptero_medicalizado
+  end
+end
+```
+
+El método `configurar` devuelve un Hash con tres grupos: `areas_atencion`, `personal` y `vehiculos_emergencia`. Cada grupo contiene los objetos de los recursos declarados.
+
+## Instalación y dependencias
+
+Para instalar las dependencias del proyecto, ejecutar:
+
+```bash
+bundle install
+```
+
+Se utiliza Ruby 3.3 o superior.
+
+## Pruebas
+
+El proyecto utiliza MiniTest para comprobar el funcionamiento de sus clases y del DSL.
+
+Para ejecutar todas las pruebas:
+
+```bash
+bundle exec rake test
+```
+
+## Cobertura de código
+
+Se utiliza SimpleCov para medir la cobertura de las pruebas.
+
+El proyecto establece un mínimo de cobertura del 90 %.
+
+Al ejecutar las pruebas, se genera un informe en:
+
+```text
+coverage/index.html
+```
+
+## Documentación
+
+La documentación del código se genera mediante RDoc.
+
+Para generarla, ejecutar:
+
+```bash
+bundle exec rake doc
+```
+
+La documentación generada se encuentra en el directorio `doc/`.
+
+## Tecnologías utilizadas
+
+- Ruby.
+- Bundler.
+- MiniTest.
+- SimpleCov.
+- Rake.
+- RDoc.
+- Git y GitHub.
+
+## Autor
+
+- Dylan Gonzalo Campo Bedoya
+- alu0101657189
+
+Universidad de La Laguna
+Asignatura: Lenguajes y Paradigmas de Programación (LPP)
