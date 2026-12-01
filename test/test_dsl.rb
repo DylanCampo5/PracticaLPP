@@ -46,6 +46,10 @@ class TestDSL < Minitest::Test
         tes
         medico_coordinador
         celador
+        administrativo
+        residente
+        estudiante
+        piloto
       end
     end
 
@@ -57,7 +61,11 @@ class TestDSL < Minitest::Test
       Emergencias::Recursos::TCAE,
       Emergencias::Recursos::TES,
       Emergencias::Recursos::MedicoCoordinador,
-      Emergencias::Recursos::Celador
+      Emergencias::Recursos::Celador,
+      Emergencias::Recursos::Administrativo,
+      Emergencias::Recursos::Residente,
+      Emergencias::Recursos::Estudiante,
+      Emergencias::Recursos::Piloto
     ], clases
   end
 
@@ -115,5 +123,26 @@ class TestDSL < Minitest::Test
         end
       end
     end
+  end
+
+  # Comprueba que se pueden configurar conjuntamente los tres grupos.
+  def test_configura_conjuntamente_todos_los_grupos
+    recursos = Emergencias.configurar do
+      areas_atencion do
+        reanimacion
+      end
+
+      personal do
+        medico_urgencias
+      end
+
+      vehiculos_emergencia do
+        ambulancia_sva
+      end
+    end
+
+    assert_equal 1, recursos[:areas_atencion].length
+    assert_equal 1, recursos[:personal].length
+    assert_equal 1, recursos[:vehiculos_emergencia].length
   end
 end

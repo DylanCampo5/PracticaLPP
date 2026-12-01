@@ -64,5 +64,139 @@ class TestVehiculosEmergencia < Minitest::Test
     assert_equal 'Emergencias::Recursos::HelicopteroMedicalizado',
                  Emergencias::Recursos::HelicopteroMedicalizado.name
   end
-end
+  # Pruebas de la jerarquía de herencia de los vehículos.
+  def test_todos_los_vehiculos_heredan_de_vehiculo_emergencia
+    clases = [
+      Emergencias::Recursos::AmbulanciaSVB,
+      Emergencias::Recursos::AmbulanciaSVA,
+      Emergencias::Recursos::VehiculoIntervencionRapida,
+      Emergencias::Recursos::HelicopteroMedicalizado
+    ]
 
+    clases.each do |clase|
+      assert_operator clase, :<, Emergencias::Recursos::VehiculoEmergencia
+    end
+  end
+
+  # Pruebas de los atributos comunes de los vehículos.
+  def test_vehiculo_tiene_base_de_operaciones_y_tripulacion
+    vehiculo = Emergencias::Recursos::AmbulanciaSVB.new(
+      base_operaciones: 'Hospital Central'
+    )
+
+    assert_equal 'Hospital Central', vehiculo.base_operaciones
+    assert_kind_of Array, vehiculo.tripulacion
+    refute_empty vehiculo.tripulacion
+  end
+
+  # Pruebas de la dotación mínima de los vehículos.
+  def test_ambulancia_svb_necesita_al_menos_un_tes
+    tes = Emergencias::Recursos::TES.new
+
+    assert_instance_of Emergencias::Recursos::AmbulanciaSVB,
+                       Emergencias::Recursos::AmbulanciaSVB.new(
+                         tripulacion: [tes]
+                       )
+  end
+
+  def test_ambulancia_svb_rechaza_tripulacion_sin_tes
+    assert_raises(ArgumentError) do
+      Emergencias::Recursos::AmbulanciaSVB.new(
+        tripulacion: [Emergencias::Recursos::Enfermero.new]
+      )
+    end
+  end
+
+  def test_ambulancia_sva_necesita_medico_enfermero_y_tes
+    tripulacion = [
+      Emergencias::Recursos::MedicoUrgencias.new,
+      Emergencias::Recursos::Enfermero.new,
+      Emergencias::Recursos::TES.new
+    ]
+
+    vehiculo = Emergencias::Recursos::AmbulanciaSVA.new(
+      tripulacion: tripulacion
+    )
+
+    assert_equal 3, vehiculo.tripulacion.length
+  end
+
+  def test_ambulancia_sva_rechaza_tripulacion_incompleta
+    tripulacion = [
+      Emergencias::Recursos::MedicoUrgencias.new,
+      Emergencias::Recursos::TES.new
+    ]
+
+    assert_raises(ArgumentError) do
+      Emergencias::Recursos::AmbulanciaSVA.new(
+        tripulacion: tripulacion
+      )
+    end
+  end
+
+  def test_vir_necesita_medico_y_enfermero
+    tripulacion = [
+      Emergencias::Recursos::MedicoUrgencias.new,
+      Emergencias::Recursos::Enfermero.new
+    ]
+
+    vehiculo = Emergencias::Recursos::VehiculoIntervencionRapida.new(
+      tripulacion: tripulacion
+    )
+
+    assert_equal 2, vehiculo.tripulacion.length
+  end
+
+  def test_vir_rechaza_tripulacion_sin_enfermero
+    assert_raises(ArgumentError) do
+      Emergencias::Recursos::VehiculoIntervencionRapida.new(
+        tripulacion: [Emergencias::Recursos::MedicoUrgencias.new]
+      )
+    end
+  end
+
+  def test_helicoptero_necesita_medico_enfermero_y_piloto
+    tripulacion = [
+      Emergencias::Recursos::MedicoUrgencias.new,
+      Emergencias::Recursos::Enfermero.new,
+      Emergencias::Recursos::Piloto.new
+    ]
+
+    vehiculo = Emergencias::Recursos::HelicopteroMedicalizado.new(
+      tripulacion: tripulacion
+    )
+
+    assert_equal 3, vehiculo.tripulacion.length
+  end
+
+  def test_helicoptero_rechaza_tripulacion_sin_piloto
+    tripulacion = [
+      Emergencias::Recursos::MedicoUrgencias.new,
+      Emergencias::Recursos::Enfermero.new
+    ]
+
+    assert_raises(ArgumentError) do
+      Emergencias::Recursos::HelicopteroMedicalizado.new(
+        tripulacion: tripulacion
+      )
+    end
+  end
+
+  # Pruebas de incorporación de tripulantes.
+  def test_agregar_tripulante
+    vehiculo = Emergencias::Recursos::AmbulanciaSVB.new
+    tes = Emergencias::Recursos::TES.new
+
+    vehiculo.agregar_tripulante(tes)
+
+    assert_includes vehiculo.tripulacion, tes
+  end
+
+  def test_agregar_tripulante_rechaza_personas_que_no_son_personal
+    vehiculo = Emergencias::Recursos::AmbulanciaSVB.new
+
+    assert_raises(ArgumentError) do
+      vehiculo.agregar_tripulante('No es personal')
+    end
+  end
+end

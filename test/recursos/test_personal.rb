@@ -94,4 +94,61 @@ class TestPersonal < Minitest::Test
     assert_equal 'Emergencias::Recursos::Celador',
                  Emergencias::Recursos::Celador.name
   end
+   # Pruebas de las clases adicionales de personal.
+  def test_administrativo_puede_crearse
+    assert_instance_of Emergencias::Recursos::Administrativo,
+                       Emergencias::Recursos::Administrativo.new
+  end
+
+  def test_residente_puede_crearse
+    assert_instance_of Emergencias::Recursos::Residente,
+                       Emergencias::Recursos::Residente.new
+  end
+
+  def test_estudiante_puede_crearse
+    assert_instance_of Emergencias::Recursos::Estudiante,
+                       Emergencias::Recursos::Estudiante.new
+  end
+
+  def test_piloto_puede_crearse
+    assert_instance_of Emergencias::Recursos::Piloto,
+                       Emergencias::Recursos::Piloto.new
+  end
+
+  # Pruebas de la jerarquía de herencia del personal.
+  def test_todas_las_clases_de_personal_heredan_de_personal
+    clases = [
+      Emergencias::Recursos::MedicoUrgencias,
+      Emergencias::Recursos::Enfermero,
+      Emergencias::Recursos::TCAE,
+      Emergencias::Recursos::TES,
+      Emergencias::Recursos::MedicoCoordinador,
+      Emergencias::Recursos::Celador,
+      Emergencias::Recursos::Administrativo,
+      Emergencias::Recursos::Residente,
+      Emergencias::Recursos::Estudiante,
+      Emergencias::Recursos::Piloto
+    ]
+
+    clases.each do |clase|
+      assert_operator clase, :<, Emergencias::Recursos::Personal
+    end
+  end
+
+  # Pruebas de los atributos comunes del personal.
+  def test_personal_tiene_turno_y_especialidad
+    personal = Emergencias::Recursos::MedicoUrgencias.new(
+      turno: :noche,
+      especialidad: 'Urgencias'
+    )
+
+    assert_equal :noche, personal.turno
+    assert_equal 'Urgencias', personal.especialidad
+  end
+
+  def test_personal_rechaza_un_turno_no_valido
+    assert_raises(ArgumentError) do
+      Emergencias::Recursos::MedicoUrgencias.new(turno: :madrugada)
+    end
+  end
 end
