@@ -4,7 +4,7 @@
 # Punto de entrada de la gema Emergencias.
 #
 # Carga la versión, las constantes SET, las clases de recursos,
-# los pacientes, el servicio de emergencias y el DSL de configuración.
+# los pacientes, los servicios de emergencia y el DSL de configuración.
 
 # Cargamos la versión de la gema.
 require_relative 'emergencias/version'
@@ -27,8 +27,11 @@ require_relative 'emergencias/recursos/personal'
 # Cargamos los vehículos de emergencia.
 require_relative 'emergencias/recursos/vehiculos_emergencia'
 
-# Cargamos el servicio de emergencias.
+# Cargamos el servicio de emergencias de la práctica anterior.
 require_relative 'emergencias/servicio_emergencias'
+
+# Cargamos el servicio de urgencias de la práctica competencial.
+require_relative 'emergencias/servicio_urgencias'
 
 # Cargamos el DSL de la gema.
 require_relative 'emergencias/dsl'
@@ -40,4 +43,3 @@ module Emergencias
   # Excepción base para los errores específicos de la biblioteca.
   class Error < StandardError; end
 end
-
