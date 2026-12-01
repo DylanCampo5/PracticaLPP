@@ -7,6 +7,9 @@ module Emergencias
   #
   # Cada paciente tiene un nombre, un identificador, un estado clínico
   # y un nivel de triaje asignado según el Sistema Español de Triaje.
+  #
+  # Incluye Comparable para establecer un orden de prioridad entre pacientes.
+  # Los pacientes de nivel I tienen mayor prioridad que los de nivel V.
   class Paciente
     # Estados clínicos posibles de un paciente.
     ESTADOS = %i[estable leve grave critico terminal].freeze
@@ -19,16 +22,22 @@ module Emergencias
     # @return [Integer] nivel de triaje SET.
     attr_reader :nombre, :identificador, :estado, :nivel_triaje
 
+    # Permite comparar pacientes mediante su nivel de triaje.
+    include Comparable
+
     # Inicializa un paciente.
     #
     # @param nombre [String] nombre del paciente.
     # @param identificador [String, Integer] identificador del paciente.
     # @param estado [Symbol] estado clínico inicial.
     # @param nivel_triaje [Integer] nivel SET entre NIVEL_I y NIVEL_V.
-    # @raise [ArgumentError] si el nombre, identificador, estado o nivel no son válidos.
+    # @raise [ArgumentError] si el nombre, identificador, estado o nivel
+    #   no son válidos.
     def initialize(nombre: 'Paciente', identificador: 'P-0',
                    estado: :estable, nivel_triaje: NIVEL_V)
-      raise ArgumentError, 'El nombre no puede estar vacío' unless nombre.is_a?(String) && !nombre.strip.empty?
+      unless nombre.is_a?(String) && !nombre.strip.empty?
+        raise ArgumentError, 'El nombre no puede estar vacío'
+      end
 
       unless (identificador.is_a?(String) || identificador.is_a?(Integer)) &&
              !identificador.to_s.strip.empty?
@@ -47,7 +56,9 @@ module Emergencias
     # @raise [ArgumentError] si el estado no pertenece a ESTADOS.
     # @return [Symbol] estado asignado.
     def estado=(nuevo_estado)
-      raise ArgumentError, 'Estado de paciente no válido' unless ESTADOS.include?(nuevo_estado)
+      unless ESTADOS.include?(nuevo_estado)
+        raise ArgumentError, 'Estado de paciente no válido'
+      end
 
       @estado = nuevo_estado
     end
@@ -59,16 +70,35 @@ module Emergencias
     # @return [Integer] nivel de triaje asignado.
     def nivel_triaje=(nuevo_nivel)
       niveles_validos = [NIVEL_I, NIVEL_II, NIVEL_III, NIVEL_IV, NIVEL_V]
-      raise ArgumentError, 'Nivel de triaje no válido' unless niveles_validos.include?(nuevo_nivel)
+
+      unless niveles_validos.include?(nuevo_nivel)
+        raise ArgumentError, 'Nivel de triaje no válido'
+      end
 
       @nivel_triaje = nuevo_nivel
+    end
+
+    # Compara dos pacientes mediante su nivel de triaje.
+    #
+    # Un nivel numéricamente menor representa una prioridad asistencial
+    # mayor. Por tanto, un paciente de nivel I se ordena antes que uno
+    # de nivel II, III, IV o V.
+    #
+    # @param otro [Object] paciente con el que se compara.
+    # @return [Integer, nil] -1, 0 o 1 según la prioridad,
+    #   o nil si el objeto no es un paciente.
+    def <=>(otro)
+      return nil unless otro.is_a?(Paciente)
+
+      nivel_triaje <=> otro.nivel_triaje
     end
 
     # Devuelve una representación textual del paciente.
     #
     # @return [String] descripción del paciente.
     def to_s
-      "Paciente #{@nombre} (#{@identificador}) - Estado: #{@estado} - Nivel SET: #{@nivel_triaje}"
+      "Paciente #{@nombre} (#{@identificador}) - " \
+        "Estado: #{@estado} - Nivel SET: #{@nivel_triaje}"
     end
 
     # Comprueba la igualdad entre dos pacientes.
@@ -93,4 +123,3 @@ module Emergencias
     end
   end
 end
-
