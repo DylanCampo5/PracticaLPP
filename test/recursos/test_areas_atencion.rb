@@ -1,10 +1,22 @@
+
 # frozen_string_literal: true
 
 # Carga la configuración común de los tests.
-require_relative "../test_helper"
+require_relative '../test_helper'
 
 # Define los tests de las áreas de atención.
 class TestAreasAtencion < Minitest::Test
+  # Clases concretas de áreas de atención.
+  def clases_de_areas
+    [
+      Emergencias::Recursos::Triaje,
+      Emergencias::Recursos::Reanimacion,
+      Emergencias::Recursos::BoxAtencionAguda,
+      Emergencias::Recursos::ConsultaRapida,
+      Emergencias::Recursos::Observacion
+    ]
+  end
+
   def test_triaje_es_una_clase
     assert_kind_of Class, Emergencias::Recursos::Triaje
   end
@@ -75,20 +87,93 @@ class TestAreasAtencion < Minitest::Test
                  Emergencias::Recursos::Observacion.name
   end
 
+  # Comprueba la herencia directa de las áreas concretas.
   def test_areas_heredan_de_area_atencion
-    clases = [
-      Emergencias::Recursos::Triaje,
-      Emergencias::Recursos::Reanimacion,
-      Emergencias::Recursos::BoxAtencionAguda,
-      Emergencias::Recursos::ConsultaRapida,
-      Emergencias::Recursos::Observacion
-    ]
-
-    clases.each do |clase|
+    clases_de_areas.each do |clase|
       assert_operator clase, :<, Emergencias::Recursos::AreaAtencion
     end
   end
 
+  # Comprueba la herencia indirecta desde Recurso.
+  def test_areas_heredan_indirectamente_de_recurso
+    clases_de_areas.each do |clase|
+      assert_operator clase, :<, Emergencias::Recursos::Recurso
+    end
+  end
+
+  # Comprueba que las instancias también pertenecen a sus clases base.
+  def test_instancias_de_areas_son_recursos
+    clases_de_areas.each do |clase|
+      area = clase.new
+
+      assert_kind_of Emergencias::Recursos::AreaAtencion, area
+      assert_kind_of Emergencias::Recursos::Recurso, area
+    end
+  end
+
+  # Comprueba que las áreas heredan los atributos de Recurso.
+  def test_areas_heredan_atributos_de_recurso
+    area = Emergencias::Recursos::Triaje.new(
+      nombre: 'Triaje principal',
+      identificador: 'AREA-1'
+    )
+
+    assert_equal 'Triaje principal', area.nombre
+    assert_equal 'AREA-1', area.identificador
+    assert_equal :libre, area.estado
+  end
+
+  # Comprueba que las áreas heredan la representación textual.
+  def test_areas_heredan_representacion_textual
+    area = Emergencias::Recursos::Triaje.new(
+      nombre: 'Triaje principal',
+      identificador: 'AREA-2'
+    )
+
+    assert_kind_of String, area.to_s
+    assert_includes area.to_s, 'Triaje principal'
+  end
+
+  # Comprueba la igualdad heredada de Recurso.
+  def test_areas_con_mismo_identificador_son_iguales
+    primera = Emergencias::Recursos::Triaje.new(
+      identificador: 'AREA-3'
+    )
+    segunda = Emergencias::Recursos::Triaje.new(
+      identificador: 'AREA-3'
+    )
+
+    assert_equal primera, segunda
+    refute_same primera, segunda
+    assert_equal primera.hash, segunda.hash
+  end
+
+  # Las áreas de clases diferentes no son iguales.
+  def test_areas_de_clases_diferentes_no_son_iguales
+    triaje = Emergencias::Recursos::Triaje.new(
+      identificador: 'AREA-4'
+    )
+    reanimacion = Emergencias::Recursos::Reanimacion.new(
+      identificador: 'AREA-4'
+    )
+
+    refute_equal triaje, reanimacion
+  end
+
+  # Comprueba que las áreas se pueden comparar mediante Comparable.
+  def test_areas_se_comparan_por_identificador
+    primera = Emergencias::Recursos::Triaje.new(
+      identificador: 'AREA-1'
+    )
+    segunda = Emergencias::Recursos::Triaje.new(
+      identificador: 'AREA-2'
+    )
+
+    assert_operator primera, :<, segunda
+    assert_operator segunda, :>, primera
+  end
+
+  # Comprueba los atributos específicos de las áreas.
   def test_area_tiene_numero_de_camas
     area = Emergencias::Recursos::Reanimacion.new(numero_camas: 3)
 
@@ -101,6 +186,7 @@ class TestAreasAtencion < Minitest::Test
     end
   end
 
+  # Comprueba la compatibilidad de los niveles SET.
   def test_reanimacion_solo_admite_nivel_uno
     area = Emergencias::Recursos::Reanimacion.new
 
@@ -151,6 +237,7 @@ class TestAreasAtencion < Minitest::Test
     refute area.compatible_con?(Emergencias::NIVEL_I)
   end
 
+  # Comprueba la asignación de pacientes.
   def test_asignar_paciente_compatible
     area = Emergencias::Recursos::Reanimacion.new
     paciente = Emergencias::Paciente.new(
@@ -193,5 +280,4 @@ class TestAreasAtencion < Minitest::Test
       area.asignar_paciente(paciente_dos)
     end
   end
-
 end
