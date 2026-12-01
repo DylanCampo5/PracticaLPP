@@ -1,7 +1,12 @@
+
 # frozen_string_literal: true
 
 require_relative 'test_helper'
 
+# Pruebas de la clase Recurso.
+#
+# Comprueba la inicialización, los estados, la representación textual,
+# la igualdad, la comparación, la visibilidad y la jerarquía de herencia.
 class TestRecurso < Minitest::Test
   def setup
     @recurso = Emergencias::Recursos::Recurso.new(
@@ -11,28 +16,33 @@ class TestRecurso < Minitest::Test
     )
   end
 
+  # Comprueba que se inicializan correctamente los atributos.
   def test_inicializacion
     assert_equal 'Sala de urgencias', @recurso.nombre
     assert_equal 'R-001', @recurso.identificador
     assert_equal :libre, @recurso.estado
   end
 
+  # Comprueba que se puede cambiar el estado del recurso.
   def test_estado_ocupado
     @recurso.estado = :ocupado
     assert_equal :ocupado, @recurso.estado
   end
 
+  # Comprueba el estado no disponible.
   def test_estado_no_disponible
     @recurso.estado = :no_disponible
     assert_equal :no_disponible, @recurso.estado
   end
 
+  # Comprueba que se rechazan estados no definidos.
   def test_rechaza_estado_no_valido
     assert_raises(ArgumentError) do
       @recurso.estado = :desconocido
     end
   end
 
+  # Comprueba la representación textual del recurso.
   def test_representacion_textual
     texto = @recurso.to_s
 
@@ -42,6 +52,7 @@ class TestRecurso < Minitest::Test
     assert_includes texto, 'libre'
   end
 
+  # Dos recursos de la misma clase e identificador son iguales.
   def test_igualdad_de_recursos_con_mismo_identificador
     otro = Emergencias::Recursos::Recurso.new(
       nombre: 'Otra sala',
@@ -49,8 +60,10 @@ class TestRecurso < Minitest::Test
     )
 
     assert_equal @recurso, otro
+    refute_same @recurso, otro
   end
 
+  # Los recursos con identificadores diferentes no son iguales.
   def test_recursos_con_identificadores_diferentes_no_son_iguales
     otro = Emergencias::Recursos::Recurso.new(
       nombre: 'Sala de urgencias',
@@ -60,6 +73,7 @@ class TestRecurso < Minitest::Test
     refute_equal @recurso, otro
   end
 
+  # Comprueba que la igualdad exige la misma clase concreta.
   def test_recursos_de_clases_diferentes_no_son_iguales
     otro = Emergencias::Recursos::AreaAtencion.new(
       identificador: 'R-001'
@@ -68,22 +82,66 @@ class TestRecurso < Minitest::Test
     refute_equal @recurso, otro
   end
 
+  # Comprueba que los objetos iguales tienen el mismo hash.
+  def test_recursos_iguales_tienen_el_mismo_hash
+    otro = Emergencias::Recursos::Recurso.new(
+      identificador: 'R-001'
+    )
+
+    assert_equal @recurso.hash, otro.hash
+  end
+
+  # Comprueba que Recurso incluye el módulo Comparable.
+  def test_recurso_incluye_comparable
+    assert_includes Emergencias::Recursos::Recurso.ancestors,
+                    Comparable
+  end
+
+  # Comprueba que los recursos se comparan por identificador.
+  def test_comparacion_de_recursos_por_identificador
+    recurso_anterior = Emergencias::Recursos::Recurso.new(
+      identificador: 'R-001'
+    )
+
+    recurso_posterior = Emergencias::Recursos::Recurso.new(
+      identificador: 'R-002'
+    )
+
+    assert_operator recurso_anterior, :<, recurso_posterior
+    assert_operator recurso_posterior, :>, recurso_anterior
+    assert_equal 0, recurso_anterior <=> recurso_anterior
+  end
+
+  # Comprueba que no se comparan recursos con objetos de otros tipos.
+  def test_comparacion_con_objeto_de_tipo_diferente
+    assert_nil(@recurso <=> 'R-001')
+  end
+
+  # Comprueba que el método de validación de estado es protegido.
   def test_metodo_estado_valido_es_protegido
     refute_includes Emergencias::Recursos::Recurso.public_instance_methods,
                     :estado_valido?
 
     assert_includes Emergencias::Recursos::Recurso.protected_instance_methods,
                     :estado_valido?
+
+    refute_includes Emergencias::Recursos::Recurso.private_instance_methods,
+                    :estado_valido?
   end
 
+  # Comprueba que el identificador interno es privado.
   def test_metodo_identificador_interno_es_privado
     refute_includes Emergencias::Recursos::Recurso.public_instance_methods,
+                    :identificador_interno
+
+    refute_includes Emergencias::Recursos::Recurso.protected_instance_methods,
                     :identificador_interno
 
     assert_includes Emergencias::Recursos::Recurso.private_instance_methods,
                     :identificador_interno
   end
 
+  # Comprueba que los lectores de atributos son públicos.
   def test_atributos_son_publicos
     assert_includes Emergencias::Recursos::Recurso.public_instance_methods,
                     :nombre
@@ -93,5 +151,67 @@ class TestRecurso < Minitest::Test
 
     assert_includes Emergencias::Recursos::Recurso.public_instance_methods,
                     :estado
+  end
+
+  # Comprueba que los métodos de comportamiento son públicos.
+  def test_metodos_de_comportamiento_son_publicos
+    metodos_publicos = [
+      :to_s,
+      :==,
+      :eql?,
+      :hash,
+      :<=>,
+      :estado=
+    ]
+
+    metodos_publicos.each do |metodo|
+      assert_includes Emergencias::Recursos::Recurso.public_instance_methods,
+                      metodo
+    end
+  end
+
+  # Comprueba la herencia directa de las clases principales de recursos.
+  def test_herencia_directa_de_las_clases_de_recursos
+    assert_equal Emergencias::Recursos::Recurso,
+                 Emergencias::Recursos::AreaAtencion.superclass
+
+    assert_equal Emergencias::Recursos::Recurso,
+                 Emergencias::Recursos::Personal.superclass
+
+    assert_equal Emergencias::Recursos::Recurso,
+                 Emergencias::Recursos::VehiculoEmergencia.superclass
+  end
+
+  # Comprueba la herencia indirecta de las áreas de atención.
+  def test_herencia_indirecta_de_areas_de_atencion
+    assert_operator Emergencias::Recursos::Triaje,
+                    :<,
+                    Emergencias::Recursos::AreaAtencion
+
+    assert_operator Emergencias::Recursos::Triaje,
+                    :<,
+                    Emergencias::Recursos::Recurso
+  end
+
+  # Comprueba la herencia indirecta del personal.
+  def test_herencia_indirecta_del_personal
+    assert_operator Emergencias::Recursos::MedicoUrgencias,
+                    :<,
+                    Emergencias::Recursos::Personal
+
+    assert_operator Emergencias::Recursos::MedicoUrgencias,
+                    :<,
+                    Emergencias::Recursos::Recurso
+  end
+
+  # Comprueba la herencia indirecta de los vehículos.
+  def test_herencia_indirecta_de_vehiculos
+    assert_operator Emergencias::Recursos::AmbulanciaSVB,
+                    :<,
+                    Emergencias::Recursos::VehiculoEmergencia
+
+    assert_operator Emergencias::Recursos::AmbulanciaSVB,
+                    :<,
+                    Emergencias::Recursos::Recurso
   end
 end
