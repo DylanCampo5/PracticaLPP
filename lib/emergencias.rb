@@ -27,9 +27,6 @@ require_relative 'emergencias/recursos/personal'
 # Cargamos los vehículos de emergencia.
 require_relative 'emergencias/recursos/vehiculos_emergencia'
 
-# Cargamos el servicio de emergencias de la práctica anterior.
-require_relative 'emergencias/servicio_emergencias'
-
 # Cargamos el servicio de urgencias de la práctica competencial.
 require_relative 'emergencias/servicio_urgencias'
 
