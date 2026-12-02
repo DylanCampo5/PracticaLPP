@@ -12,7 +12,7 @@ SimpleCov.start do
   skip 'lib/emergencias/version.rb'
 
   # Establecemos el porcentaje mínimo exigido por la práctica.
-  minimum_coverage 90
+  minimum_coverage 90 unless ENV['SKIP_COVERAGE_CHECK'] == 'true'
 end
 
 # Cargamos MiniTest para disponer de las herramientas de pruebas.

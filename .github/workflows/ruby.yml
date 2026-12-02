@@ -1,4 +1,3 @@
-
 name: Ruby CI
 
 on:
@@ -44,21 +43,33 @@ jobs:
           bundler-cache: true
 
       - name: Ejecutar tests de Recurso
+        env:
+          SKIP_COVERAGE_CHECK: 'true'
         run: bundle exec ruby test/test_recurso.rb
 
       - name: Ejecutar tests de Paciente
+        env:
+          SKIP_COVERAGE_CHECK: 'true'
         run: bundle exec ruby test/test_paciente.rb
 
       - name: Ejecutar tests de ServicioUrgencias
+        env:
+          SKIP_COVERAGE_CHECK: 'true'
         run: bundle exec ruby test/test_servicio_urgencias.rb
 
       - name: Ejecutar tests de Areas de atencion
+        env:
+          SKIP_COVERAGE_CHECK: 'true'
         run: bundle exec ruby test/recursos/test_areas_atencion.rb
 
       - name: Ejecutar tests de Personal
+        env:
+          SKIP_COVERAGE_CHECK: 'true'
         run: bundle exec ruby test/recursos/test_personal.rb
 
       - name: Ejecutar tests de Vehiculos de emergencia
+        env:
+          SKIP_COVERAGE_CHECK: 'true'
         run: bundle exec ruby test/recursos/test_vehiculos_emergencia.rb
 
       - name: Ejecutar suite completa
