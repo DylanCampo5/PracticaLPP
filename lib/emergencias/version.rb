@@ -6,6 +6,6 @@ module Emergencias
   # Versión actual de la gema Emergencias.
   #
   # @return [String] versión semántica de la gema.
-  VERSION = '0.3.0'
+  VERSION = '0.4.0'
 end
 
