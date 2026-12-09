@@ -6,12 +6,14 @@ module Emergencias
   # Gestiona los recursos y pacientes de un servicio de urgencias.
   #
   # Permite registrar áreas de atención, personal, vehículos y pacientes.
-  # También permite consultar recursos disponibles, buscar áreas compatibles
-  # con un nivel de triaje, registrar tripulaciones y fusionar servicios.
+  # También permite consultar recursos disponibles y fusionar servicios.
   #
-  # Los pacientes se almacenan junto con su nivel de triaje y la hora
-  # en la que fueron clasificados.
+  # Incluye Enumerable para permitir recorrer los recursos registrados
+  # y utiliza el módulo Indicadores para calcular indicadores funcionales.
   class ServicioUrgencias
+    include Enumerable
+    include Indicadores
+
     # Nombre del servicio.
     #
     # @return [String] nombre del servicio de urgencias.
@@ -23,9 +25,6 @@ module Emergencias
     attr_reader :identificador
 
     # Pacientes registrados con sus datos de clasificación.
-    #
-    # Cada elemento es un Hash con las claves:
-    # :paciente, :nivel_triaje y :hora_clasificacion.
     #
     # @return [Array<Hash>] pacientes registrados.
     attr_reader :pacientes
@@ -68,14 +67,78 @@ module Emergencias
       @vehiculos = []
     end
 
-    # Registra un recurso en el servicio.
+    # Itera sobre todos los recursos registrados en el servicio.
     #
-    # El tipo de recurso se determina mediante polimorfismo:
-    # puede ser un área, un miembro del personal o un vehículo.
+    # @yield [recurso] entrega cada recurso registrado.
+    # @yieldparam recurso [Recursos::Recurso] recurso del servicio.
+    # @return [Enumerator, ServicioUrgencias] enumerador sin bloque
+    #   o el propio servicio cuando se proporciona un bloque.
+    def each
+      return enum_for(__method__) unless block_given?
+
+      todos_los_recursos.each { |recurso| yield recurso }
+      self
+    end
+
+    # Itera sobre las áreas de atención registradas.
+    #
+    # @yield [area] entrega cada área de atención.
+    # @yieldparam area [Recursos::AreaAtencion] área del servicio.
+    # @return [Enumerator, ServicioUrgencias] enumerador sin bloque
+    #   o el propio servicio cuando se proporciona un bloque.
+    def each_area
+      return enum_for(__method__) unless block_given?
+
+      @areas.each { |area| yield area }
+      self
+    end
+
+    # Itera sobre los miembros del personal registrados.
+    #
+    # @yield [miembro] entrega cada miembro del personal.
+    # @yieldparam miembro [Recursos::Personal] profesional del servicio.
+    # @return [Enumerator, ServicioUrgencias] enumerador sin bloque
+    #   o el propio servicio cuando se proporciona un bloque.
+    def each_personal
+      return enum_for(__method__) unless block_given?
+
+      @personal.each { |miembro| yield miembro }
+      self
+    end
+
+    # Itera sobre los vehículos de emergencia registrados.
+    #
+    # @yield [vehiculo] entrega cada vehículo.
+    # @yieldparam vehiculo [Recursos::VehiculoEmergencia] vehículo del servicio.
+    # @return [Enumerator, ServicioUrgencias] enumerador sin bloque
+    #   o el propio servicio cuando se proporciona un bloque.
+    def each_vehiculo
+      return enum_for(__method__) unless block_given?
+
+      @vehiculos.each { |vehiculo| yield vehiculo }
+      self
+    end
+
+    # Itera sobre los pacientes registrados.
+    #
+    # Entrega los objetos Paciente, no los hashes de clasificación.
+    #
+    # @yield [paciente] entrega cada paciente registrado.
+    # @yieldparam paciente [Paciente] paciente del servicio.
+    # @return [Enumerator, ServicioUrgencias] enumerador sin bloque
+    #   o el propio servicio cuando se proporciona un bloque.
+    def each_paciente
+      return enum_for(__method__) unless block_given?
+
+      @pacientes.each { |registro| yield registro[:paciente] }
+      self
+    end
+
+    # Registra un recurso en el servicio.
     #
     # @param recurso [Recursos::Recurso] recurso que se desea registrar.
     # @return [Recursos::Recurso] recurso registrado.
-    # @raise [ArgumentError] si el objeto no es un tipo de recurso admitido.
+    # @raise [ArgumentError] si el objeto no es un recurso admitido.
     def registrar_recurso(recurso)
       case recurso
       when Recursos::AreaAtencion
@@ -92,9 +155,6 @@ module Emergencias
     end
 
     # Busca los recursos disponibles de un tipo determinado.
-    #
-    # Se consideran disponibles los recursos cuyo estado es :libre.
-    # Se aceptan clases base y subclases.
     #
     # @param tipo [Class] clase del recurso que se desea buscar.
     # @return [Array<Recursos::Recurso>] recursos disponibles.
@@ -113,19 +173,14 @@ module Emergencias
     #
     # @param tipo [Class] clase del recurso que se desea contabilizar.
     # @return [Integer] número de recursos disponibles.
-    # @raise [ArgumentError] si el tipo no es una clase de recurso.
     def cantidad_recursos_disponibles(tipo)
       recursos_disponibles(tipo).length
     end
 
     # Busca un área disponible compatible con un nivel de triaje.
     #
-    # El área debe estar libre, admitir el nivel SET indicado
-    # y disponer de camas sin ocupar.
-    #
     # @param nivel_triaje [Integer] nivel SET del paciente.
-    # @return [Recursos::AreaAtencion, nil] primera área compatible
-    #   y disponible, o nil si no existe ninguna.
+    # @return [Recursos::AreaAtencion, nil] área compatible o nil.
     def buscar_area_disponible(nivel_triaje)
       @areas.find do |area|
         area.estado == :libre &&
@@ -136,14 +191,10 @@ module Emergencias
 
     # Registra un paciente con su nivel de triaje y hora de clasificación.
     #
-    # El nivel de triaje se obtiene del propio paciente.
-    # Si no se proporciona una hora, se utiliza la hora actual.
-    #
     # @param paciente [Paciente] paciente que se desea registrar.
     # @param hora_clasificacion [Time] momento de clasificación.
     # @return [Hash] información del paciente registrado.
-    # @raise [ArgumentError] si el objeto no es un paciente,
-    #   si la hora no es válida o si el paciente ya está registrado.
+    # @raise [ArgumentError] si los argumentos no son válidos.
     def registrar_paciente(paciente, hora_clasificacion: Time.now)
       unless paciente.is_a?(Paciente)
         raise ArgumentError, 'El objeto debe ser un paciente'
@@ -169,17 +220,10 @@ module Emergencias
 
     # Registra un miembro del personal como tripulante de un vehículo.
     #
-    # Comprueba que el vehículo y el profesional están registrados
-    # en el servicio antes de añadir el tripulante.
-    #
-    # La validación de los requisitos de la tripulación se delega
-    # al propio vehículo.
-    #
     # @param vehiculo [Recursos::VehiculoEmergencia] vehículo de destino.
     # @param miembro [Recursos::Personal] profesional que se incorpora.
-    # @return [Recursos::Personal] miembro añadido a la tripulación.
-    # @raise [ArgumentError] si el vehículo o el profesional no están
-    #   registrados en el servicio.
+    # @return [Recursos::Personal] miembro añadido.
+    # @raise [ArgumentError] si no están registrados en el servicio.
     def registrar_tripulante(vehiculo, miembro)
       unless @vehiculos.include?(vehiculo)
         raise ArgumentError, 'El vehículo no está registrado en el servicio'
@@ -203,9 +247,6 @@ module Emergencias
 
     # Devuelve el número total de recursos de un tipo en varios servicios.
     #
-    # Se cuentan los recursos registrados, independientemente de su estado.
-    # Se aceptan clases base y subclases.
-    #
     # @param servicios [Array<ServicioUrgencias>] servicios que se consultan.
     # @param tipo [Class] clase de recurso que se desea contabilizar.
     # @return [Integer] número total de recursos del tipo indicado.
@@ -228,9 +269,6 @@ module Emergencias
 
     # Devuelve los recursos de un tipo que no están disponibles.
     #
-    # Se consideran no disponibles los recursos cuyo estado es distinto
-    # de :libre, incluyendo :ocupado y :no_disponible.
-    #
     # @param tipo [Class] clase del recurso que se desea consultar.
     # @return [Array<Recursos::Recurso>] recursos no disponibles.
     # @raise [ArgumentError] si el tipo no es una clase de recurso.
@@ -245,10 +283,6 @@ module Emergencias
     end
 
     # Fusiona dos servicios de urgencias.
-    #
-    # Crea un nuevo servicio que reúne las áreas, el personal,
-    # los vehículos y los pacientes de ambos servicios.
-    # Los elementos duplicados no se registran dos veces.
     #
     # @param servicio1 [ServicioUrgencias] primer servicio.
     # @param servicio2 [ServicioUrgencias] segundo servicio.
@@ -298,9 +332,6 @@ module Emergencias
     private
 
     # Devuelve todos los recursos registrados en el servicio.
-    #
-    # Agrupa las áreas, el personal y los vehículos para facilitar
-    # las búsquedas y consultas polimórficas.
     #
     # @return [Array<Recursos::Recurso>] recursos del servicio.
     def todos_los_recursos
