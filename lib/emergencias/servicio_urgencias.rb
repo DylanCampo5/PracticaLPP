@@ -14,6 +14,38 @@ module Emergencias
     include Enumerable
     include Indicadores
 
+    # Umbrales con los que se evalúan los indicadores de capacidad.
+    #
+    # - personal_por_cama: mínimo de personal asistencial por cama.
+    # - cobertura_vehiculos: cobertura mínima de las tripulaciones.
+    # - presion_asistencial: valor a partir del cual el servicio se
+    #   considera saturado (más pacientes asignados que camas libres).
+    #
+    # @return [Hash<Symbol, Float>] umbrales por defecto.
+    UMBRALES_CAPACIDAD = {
+      personal_por_cama: 0.5,
+      cobertura_vehiculos: 1.0,
+      presion_asistencial: 1.0
+    }.freeze
+
+    # Reglas que disparan una alerta de capacidad.
+    #
+    # Cada regla es una función pura que recibe el informe de capacidad
+    # y los umbrales, y devuelve true si la alerta debe activarse.
+    #
+    # @return [Hash<Symbol, Proc>] regla asociada a cada alerta.
+    REGLAS_ALERTA = {
+      personal_insuficiente: lambda do |informe, umbrales|
+        informe[:personal_por_cama] < umbrales[:personal_por_cama]
+      end,
+      vehiculos_sin_cobertura: lambda do |informe, umbrales|
+        informe[:cobertura_vehiculos] < umbrales[:cobertura_vehiculos]
+      end,
+      saturacion_asistencial: lambda do |informe, umbrales|
+        informe[:presion_asistencial] >= umbrales[:presion_asistencial]
+      end
+    }.freeze
+
     # Nombre del servicio.
     #
     # @return [String] nombre del servicio de urgencias.
@@ -216,6 +248,77 @@ module Emergencias
 
       @pacientes << registro
       registro
+    end
+
+    # Admite un paciente y lo asigna a un área de atención disponible.
+    #
+    # Registra al paciente y busca un área libre, con camas y compatible
+    # con su nivel de triaje. Si la encuentra, el paciente pasa a contar
+    # como paciente con área asignada, que es lo que mide la presión
+    # asistencial. Si no hay área, queda registrado y en espera.
+    #
+    # @param paciente [Paciente] paciente que se desea admitir.
+    # @param hora_clasificacion [Time] momento de clasificación.
+    # @return [Recursos::AreaAtencion, nil] área asignada o nil si no hay.
+    # @raise [ArgumentError] si el paciente no es válido o ya está registrado.
+    def admitir_paciente(paciente, hora_clasificacion: Time.now)
+      registrar_paciente(paciente, hora_clasificacion: hora_clasificacion)
+
+      area = buscar_area_disponible(paciente.nivel_triaje)
+      area&.asignar_paciente(paciente)
+      area
+    end
+
+    # Calcula los indicadores de capacidad del servicio para un turno.
+    #
+    # Reúne el personal asistencial por cama, la cobertura de vehículos
+    # y la presión asistencial en un único informe.
+    #
+    # @param turno [Symbol] turno que se desea consultar.
+    # @param ponderacion [Proc] función que da el peso de cada cama.
+    # @return [Hash<Symbol, Float>] valor de cada indicador.
+    # @raise [ArgumentError] si el turno o la ponderación no son válidos.
+    def informe_capacidad(turno: :manana, ponderacion: ->(_area) { 1.0 })
+      {
+        personal_por_cama: indicador_personal_por_cama(
+          turno: turno, ponderacion: ponderacion
+        ),
+        cobertura_vehiculos: cobertura_vehiculos(turno: turno),
+        presion_asistencial: indicador_presion_asistencial
+      }
+    end
+
+    # Determina qué alertas de capacidad están activas en un turno.
+    #
+    # Compone dos funciones: la que obtiene el informe de capacidad del
+    # turno y la que lo evalúa con las reglas de REGLAS_ALERTA. Ambas
+    # son clausuras que capturan la ponderación y los umbrales.
+    #
+    # @param turno [Symbol] turno que se desea consultar.
+    # @param ponderacion [Proc] función que da el peso de cada cama.
+    # @param umbrales [Hash<Symbol, Float>] umbrales de cada indicador.
+    # @return [Array<Symbol>] alertas activas; vacío si no hay ninguna.
+    # @raise [ArgumentError] si el turno o la ponderación no son válidos.
+    def alertas_capacidad(turno: :manana, ponderacion: ->(_area) { 1.0 },
+                          umbrales: UMBRALES_CAPACIDAD)
+      consultar = lambda do |turno_consultado|
+        informe_capacidad(turno: turno_consultado, ponderacion: ponderacion)
+      end
+
+      evaluar = lambda do |informe|
+        REGLAS_ALERTA.select { |_alerta, regla| regla.call(informe, umbrales) }
+                     .keys
+      end
+
+      componer(evaluar, consultar).call(turno)
+    end
+
+    # Indica si la capacidad del servicio es adecuada en un turno.
+    #
+    # @param opciones [Hash] mismas opciones que alertas_capacidad.
+    # @return [Boolean] true si no hay ninguna alerta activa.
+    def capacidad_adecuada?(**opciones)
+      alertas_capacidad(**opciones).empty?
     end
 
     # Registra un miembro del personal como tripulante de un vehículo.
