@@ -16,6 +16,18 @@ module Emergencias
       # @return [Array<Personal>] miembros de la tripulación.
       attr_reader :base_operaciones, :tripulacion
 
+      # Roles que debe incluir como mínimo la tripulación del vehículo.
+      #
+      # Es la única definición de la dotación mínima de cada tipo de
+      # vehículo. La validación de la tripulación y el indicador de
+      # cobertura de vehículos la consultan en lugar de duplicarla.
+      # Cada subclase redefine este método.
+      #
+      # @return [Array<Class>] clases de personal exigidas, una por puesto.
+      def self.roles_minimos
+        []
+      end
+
       # Inicializa un vehículo de emergencia.
       #
       # @param nombre [String] nombre del vehículo.
@@ -69,10 +81,20 @@ module Emergencias
 
       private
 
+      # Comprueba si la tripulación incluye todos los roles mínimos.
+      #
+      # @return [Boolean] true si hay al menos un miembro de cada rol exigido.
+      def cumple_roles_minimos?
+        self.class.roles_minimos.all? do |rol|
+          @tripulacion.any? { |miembro| miembro.is_a?(rol) }
+        end
+      end
+
       # Comprueba que la tripulación cumple los requisitos del vehículo.
       #
-      # Este método se redefine en las subclases para establecer
-      # los requisitos específicos de cada tipo de vehículo.
+      # Este método se redefine en las subclases para indicar el mensaje
+      # de error de cada tipo de vehículo. Los roles exigidos se obtienen
+      # de roles_minimos.
       #
       # @return [nil] no realiza validaciones en la clase base.
       def validar_tripulacion!
@@ -85,6 +107,13 @@ module Emergencias
     # Su tripulación debe contar al menos con un técnico en emergencias
     # sanitarias (TES).
     class AmbulanciaSVB < VehiculoEmergencia
+      # Roles mínimos de la tripulación.
+      #
+      # @return [Array<Class>] un TES.
+      def self.roles_minimos
+        [TES]
+      end
+
       # Inicializa una ambulancia de soporte vital básico.
       #
       # @param nombre [String] nombre de la ambulancia.
@@ -106,7 +135,7 @@ module Emergencias
       #
       # @raise [ArgumentError] si no hay ningún TES en la tripulación.
       def validar_tripulacion!
-        return if @tripulacion.any? { |miembro| miembro.is_a?(TES) }
+        return if cumple_roles_minimos?
 
         raise ArgumentError, 'Una ambulancia SVB necesita al menos un TES'
       end
@@ -116,6 +145,13 @@ module Emergencias
     #
     # Necesita un médico de urgencias, un enfermero y un TES.
     class AmbulanciaSVA < VehiculoEmergencia
+      # Roles mínimos de la tripulación.
+      #
+      # @return [Array<Class>] médico de urgencias, enfermero y TES.
+      def self.roles_minimos
+        [MedicoUrgencias, Enfermero, TES]
+      end
+
       # Inicializa una ambulancia de soporte vital avanzado.
       #
       # @param nombre [String] nombre de la ambulancia.
@@ -137,11 +173,7 @@ module Emergencias
       #
       # @raise [ArgumentError] si falta alguno de los perfiles requeridos.
       def validar_tripulacion!
-        medico = @tripulacion.any? { |miembro| miembro.is_a?(MedicoUrgencias) }
-        enfermero = @tripulacion.any? { |miembro| miembro.is_a?(Enfermero) }
-        tes = @tripulacion.any? { |miembro| miembro.is_a?(TES) }
-
-        return if medico && enfermero && tes
+        return if cumple_roles_minimos?
 
         raise ArgumentError, 'Una ambulancia SVA necesita médico, enfermero y TES'
       end
@@ -151,6 +183,13 @@ module Emergencias
     #
     # Su tripulación debe contar con un médico de urgencias y un enfermero.
     class VehiculoIntervencionRapida < VehiculoEmergencia
+      # Roles mínimos de la tripulación.
+      #
+      # @return [Array<Class>] médico de urgencias y enfermero.
+      def self.roles_minimos
+        [MedicoUrgencias, Enfermero]
+      end
+
       # Inicializa un vehículo de intervención rápida.
       #
       # @param nombre [String] nombre del vehículo.
@@ -172,10 +211,7 @@ module Emergencias
       #
       # @raise [ArgumentError] si falta alguno de los perfiles requeridos.
       def validar_tripulacion!
-        medico = @tripulacion.any? { |miembro| miembro.is_a?(MedicoUrgencias) }
-        enfermero = @tripulacion.any? { |miembro| miembro.is_a?(Enfermero) }
-
-        return if medico && enfermero
+        return if cumple_roles_minimos?
 
         raise ArgumentError, 'Un VIR necesita médico y enfermero'
       end
@@ -186,6 +222,13 @@ module Emergencias
     # Su tripulación debe contar con un médico de urgencias,
     # un enfermero y un piloto.
     class HelicopteroMedicalizado < VehiculoEmergencia
+      # Roles mínimos de la tripulación.
+      #
+      # @return [Array<Class>] médico de urgencias, enfermero y piloto.
+      def self.roles_minimos
+        [MedicoUrgencias, Enfermero, Piloto]
+      end
+
       # Inicializa un helicóptero medicalizado.
       #
       # @param nombre [String] nombre del helicóptero.
@@ -207,11 +250,7 @@ module Emergencias
       #
       # @raise [ArgumentError] si falta alguno de los perfiles requeridos.
       def validar_tripulacion!
-        medico = @tripulacion.any? { |miembro| miembro.is_a?(MedicoUrgencias) }
-        enfermero = @tripulacion.any? { |miembro| miembro.is_a?(Enfermero) }
-        piloto = @tripulacion.any? { |miembro| miembro.is_a?(Piloto) }
-
-        return if medico && enfermero && piloto
+        return if cumple_roles_minimos?
 
         raise ArgumentError, 'El helicóptero necesita médico, enfermero y piloto'
       end

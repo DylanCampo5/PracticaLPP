@@ -61,7 +61,7 @@ module Emergencias
     # Calcula la cobertura de vehículos disponibles.
     #
     # Para cada vehículo libre, contabiliza las necesidades de tripulación
-    # mínima por rol. Compara esas necesidades con el personal del turno.
+    # mínima por rol, según VehiculoEmergencia.roles_minimos. Compara esas necesidades con el personal del turno.
     # El resultado es la cobertura más baja entre los roles y nunca supera 1.
     #
     # @param turno [Symbol] turno que se desea consultar.
@@ -72,33 +72,9 @@ module Emergencias
         raise ArgumentError, 'Turno no válido'
       end
 
-      requisitos = {
-        Recursos::AmbulanciaSVB => [Recursos::TES],
-        Recursos::AmbulanciaSVA => [
-          Recursos::MedicoUrgencias,
-          Recursos::Enfermero,
-          Recursos::TES
-        ],
-        Recursos::VehiculoIntervencionRapida => [
-          Recursos::MedicoUrgencias,
-          Recursos::Enfermero
-        ],
-        Recursos::HelicopteroMedicalizado => [
-          Recursos::MedicoUrgencias,
-          Recursos::Enfermero,
-          Recursos::Piloto
-        ]
-      }
-
       demanda = each_vehiculo
                 .select { |vehiculo| vehiculo.estado == :libre }
-                .flat_map do |vehiculo|
-        requisito = requisitos.find do |tipo, _roles|
-          vehiculo.is_a?(tipo)
-        end
-
-        requisito ? requisito.last : []
-      end
+                .flat_map { |vehiculo| vehiculo.class.roles_minimos }
                 .tally
 
       return 1.0 if demanda.empty?
