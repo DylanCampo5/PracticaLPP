@@ -1,4 +1,3 @@
-
 # frozen_string_literal: true
 
 # Módulo principal de la gema.
@@ -250,6 +249,38 @@ module Emergencias
       registro
     end
 
+    # Asigna un paciente registrado a un área registrada del servicio.
+    #
+    # Comprueba que el paciente y el área pertenecen al servicio, que el
+    # nivel de triaje es compatible con el área y que el paciente no está
+    # ya asignado a otra área.
+    #
+    # @param paciente [Paciente] paciente que se desea asignar.
+    # @param area [Recursos::AreaAtencion] área de destino.
+    # @return [Paciente] paciente asignado.
+    # @raise [ArgumentError] si el paciente o el área no están registrados,
+    #   si el nivel no es compatible, si el paciente ya tiene otra área
+    #   o si el área no tiene camas libres.
+    def asignar_paciente(paciente, area)
+      unless each_paciente.include?(paciente)
+        raise ArgumentError, 'El paciente no está registrado en el servicio'
+      end
+
+      unless @areas.include?(area)
+        raise ArgumentError, 'El área no está registrada en el servicio'
+      end
+
+      unless area.compatible_con?(paciente.nivel_triaje)
+        raise ArgumentError, 'El área no es compatible con el nivel de triaje'
+      end
+
+      if @areas.any? { |otra| !otra.equal?(area) && otra.pacientes_asignados.include?(paciente) }
+        raise ArgumentError, 'El paciente ya está asignado a otra área'
+      end
+
+      area.asignar_paciente(paciente)
+    end
+
     # Admite un paciente y lo asigna a un área de atención disponible.
     #
     # Registra al paciente y busca un área libre, con camas y compatible
@@ -265,8 +296,36 @@ module Emergencias
       registrar_paciente(paciente, hora_clasificacion: hora_clasificacion)
 
       area = buscar_area_disponible(paciente.nivel_triaje)
-      area&.asignar_paciente(paciente)
+      asignar_paciente(paciente, area) if area
       area
+    end
+
+    # Devuelve el número de áreas de atención registradas.
+    #
+    # @return [Integer] cantidad de áreas.
+    def numero_areas
+      @areas.length
+    end
+
+    # Devuelve el número de miembros del personal registrados.
+    #
+    # @return [Integer] cantidad de profesionales.
+    def numero_personal
+      @personal.length
+    end
+
+    # Devuelve el número de vehículos registrados.
+    #
+    # @return [Integer] cantidad de vehículos.
+    def numero_vehiculos
+      @vehiculos.length
+    end
+
+    # Devuelve el número de pacientes registrados.
+    #
+    # @return [Integer] cantidad de pacientes.
+    def numero_pacientes
+      @pacientes.length
     end
 
     # Calcula los indicadores de capacidad del servicio para un turno.
@@ -344,8 +403,8 @@ module Emergencias
     # @return [String] descripción del servicio y sus cantidades.
     def to_s
       "Servicio de urgencias: #{@nombre} (#{@identificador}) - " \
-        "Pacientes: #{@pacientes.length}, Áreas: #{@areas.length}, " \
-        "Personal: #{@personal.length}, Vehículos: #{@vehiculos.length}"
+        "Pacientes: #{numero_pacientes}, Áreas: #{numero_areas}, " \
+        "Personal: #{numero_personal}, Vehículos: #{numero_vehiculos}"
     end
 
     # Devuelve el número total de recursos de un tipo en varios servicios.

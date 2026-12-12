@@ -1,4 +1,3 @@
-
 # frozen_string_literal: true
 
 # Módulo principal de la gema.
@@ -54,11 +53,16 @@ module Emergencias
       #
       # @param paciente [Paciente] paciente que se desea asignar.
       # @raise [ArgumentError] si el nivel de triaje es incompatible.
+      # @raise [ArgumentError] si el paciente ya está asignado al área.
       # @raise [ArgumentError] si el área no tiene camas disponibles.
       # @return [Paciente] paciente asignado.
       def asignar_paciente(paciente)
         unless compatible_con?(paciente.nivel_triaje)
           raise ArgumentError, 'Nivel de triaje incompatible con el área'
+        end
+
+        if @pacientes_asignados.include?(paciente)
+          raise ArgumentError, 'El paciente ya está asignado al área'
         end
 
         if @pacientes_asignados.length >= @numero_camas
@@ -67,6 +71,18 @@ module Emergencias
 
         @pacientes_asignados << paciente
         paciente
+      end
+
+      # Devuelve una representación textual del área.
+      #
+      # Añade al texto del recurso las camas, los niveles SET compatibles
+      # y los pacientes asignados.
+      #
+      # @return [String] descripción del área de atención.
+      def to_s
+        "#{super} - Camas: #{@numero_camas} - " \
+          "Niveles SET: #{@niveles_compatibles.join(', ')} - " \
+          "Pacientes asignados: #{@pacientes_asignados.length}"
       end
     end
 
@@ -160,4 +176,3 @@ module Emergencias
     end
   end
 end
-
