@@ -66,6 +66,37 @@ end
 
 El método `configurar` devuelve un Hash con tres grupos: `areas_atencion`, `personal` y `vehiculos_emergencia`. Cada grupo contiene los objetos de los recursos declarados.
 
+## Servicio de urgencias e indicadores de capacidad
+
+`ServicioUrgencias` agrupa áreas, personal, vehículos y pacientes. Es
+`Enumerable` e incluye los iteradores `each_area`, `each_personal`,
+`each_vehiculo` y `each_paciente`.
+
+Los indicadores funcionales permiten ajustar la planificación y el control
+de la capacidad:
+
+- `indicador_personal_por_cama(turno:, ponderacion:)`: personal asistencial
+  (médicos, enfermeros y TCAE) del turno entre las camas, que se pueden
+  ponderar con una función (por ejemplo, una cama de reanimación pesa más).
+- `cobertura_vehiculos(turno:)`: cociente más bajo entre roles de la
+  tripulación mínima (`VehiculoEmergencia.roles_minimos`) y el personal del
+  turno, limitado a 1,0.
+- `indicador_presion_asistencial`: pacientes con área asignada entre camas
+  libres.
+- `componer(*funciones)`: composición de funciones.
+
+Se usan desde el propio servicio:
+
+```ruby
+servicio.admitir_paciente(paciente)        # registra y asigna un área
+servicio.informe_capacidad(turno: :tarde)  # Hash con los tres indicadores
+servicio.alertas_capacidad(turno: :tarde)  # p. ej. [:saturacion_asistencial]
+servicio.capacidad_adecuada?(turno: :tarde)
+```
+
+Los umbrales por defecto están en `ServicioUrgencias::UMBRALES_CAPACIDAD` y
+se pueden sustituir con `umbrales:`.
+
 ## Instalación y dependencias
 
 Para instalar las dependencias del proyecto, ejecutar:
