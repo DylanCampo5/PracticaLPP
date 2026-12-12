@@ -1,4 +1,3 @@
-
 # frozen_string_literal: true
 
 # Módulo principal de la gema.

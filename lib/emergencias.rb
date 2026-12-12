@@ -1,4 +1,3 @@
-
 # frozen_string_literal: true
 
 # Punto de entrada de la gema Emergencias.

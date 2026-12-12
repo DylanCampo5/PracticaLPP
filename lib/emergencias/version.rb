@@ -1,4 +1,3 @@
-
 # frozen_string_literal: true
 
 # Módulo principal de la gema Emergencias.
@@ -8,4 +7,3 @@ module Emergencias
   # @return [String] versión semántica de la gema.
   VERSION = '0.4.0'
 end
-

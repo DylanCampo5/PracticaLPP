@@ -22,7 +22,7 @@ end
 desc 'Generar la documentación del proyecto con RDoc'
 task :doc do
   # Ejecutamos RDoc sobre los archivos de la biblioteca.
-  sh 'rdoc lib'
+  sh 'rdoc --main README.md lib README.md'
 end
 
 # Establecemos la tarea de pruebas como tarea predeterminada.

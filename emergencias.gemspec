@@ -40,9 +40,9 @@ Gem::Specification.new do |spec|
   # Lista de archivos que se incluirán al construir la gema.
   # Dir.chdir(__dir__) ejecuta la búsqueda desde el directorio
   # donde se encuentra este archivo gemspec.
-  # Dir[...] selecciona los archivos Ruby de lib/ y el README.
+  # Dir[...] selecciona los archivos Ruby de lib/, el README y la licencia.
   spec.files = Dir.chdir(__dir__) do
-    Dir['lib/**/*.rb', 'README.md']
+    Dir['lib/**/*.rb', 'README.md', 'LICENSE.txt']
   end
 
   # Indica a RubyGems qué directorio debe utilizar para buscar

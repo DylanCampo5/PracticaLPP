@@ -72,6 +72,11 @@ El método `configurar` devuelve un Hash con tres grupos: `areas_atencion`, `per
 `Enumerable` e incluye los iteradores `each_area`, `each_personal`,
 `each_vehiculo` y `each_paciente`.
 
+Además de los iteradores, ofrece `numero_areas`, `numero_personal`,
+`numero_vehiculos` y `numero_pacientes`, y `asignar_paciente(paciente, area)`,
+que solo asigna pacientes registrados a áreas registradas y compatibles con su
+nivel de triaje, sin repetirlos en varias áreas.
+
 Los indicadores funcionales permiten ajustar la planificación y el control
 de la capacidad:
 

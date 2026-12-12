@@ -1,4 +1,3 @@
-
 # frozen_string_literal: true
 
 # Módulo principal de la gema.
@@ -53,4 +52,3 @@ module Emergencias
     NIVEL_V => 240
   }.freeze
 end
-

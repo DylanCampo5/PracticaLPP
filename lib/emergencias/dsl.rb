@@ -1,4 +1,3 @@
-
 # frozen_string_literal: true
 
 # Módulo principal de la gema.
@@ -144,4 +143,3 @@ module Emergencias
     configuracion.recursos
   end
 end
-
