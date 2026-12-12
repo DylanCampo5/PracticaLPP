@@ -1,4 +1,3 @@
-
 # frozen_string_literal: true
 
 # Módulo principal de la gema.
@@ -37,6 +36,15 @@ module Emergencias
 
         @turno = turno
         @especialidad = especialidad
+      end
+
+      # Devuelve una representación textual del miembro del personal.
+      #
+      # Añade al texto del recurso el turno y la especialidad.
+      #
+      # @return [String] descripción del miembro del personal.
+      def to_s
+        "#{super} - Turno: #{@turno} - Especialidad: #{@especialidad || 'sin especificar'}"
       end
     end
 
@@ -211,4 +219,3 @@ module Emergencias
     end
   end
 end
-

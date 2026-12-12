@@ -1,4 +1,3 @@
-
 # frozen_string_literal: true
 
 # Módulo principal de la gema.
@@ -48,6 +47,16 @@ module Emergencias
         @base_operaciones = base_operaciones
         @tripulacion = tripulacion.dup
         validar_tripulacion!
+      end
+
+      # Devuelve una representación textual del vehículo.
+      #
+      # Añade al texto del recurso la base de operaciones y la tripulación.
+      #
+      # @return [String] descripción del vehículo de emergencia.
+      def to_s
+        nombres = @tripulacion.map(&:nombre).join(', ')
+        "#{super} - Base: #{@base_operaciones} - Tripulación: #{nombres}"
       end
 
       # Añade un miembro a la tripulación.
@@ -257,4 +266,3 @@ module Emergencias
     end
   end
 end
-
