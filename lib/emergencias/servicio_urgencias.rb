@@ -227,6 +227,26 @@ module Emergencias
       end
     end
 
+    # Devuelve el estado del servicio en modo texto.
+    #
+    # Un bloque opcional actúa como predicado y limita los elementos
+    # (áreas, personal, vehículos y pacientes) que aparecen.
+    #
+    # @yield [elemento] condición que deben cumplir los elementos.
+    # @return [String] informe formateado.
+    def informe_texto(&predicado)
+      predicado ? Informe.generar(self, predicado) : Informe.generar(self)
+    end
+
+    # Escribe el estado del servicio en una salida.
+    #
+    # @param salida [IO] destino del texto; por defecto la salida estándar.
+    # @yield [elemento] condición opcional, como en informe_texto.
+    # @return [nil]
+    def mostrar_estado(salida = $stdout, &predicado)
+      salida.puts(informe_texto(&predicado))
+    end
+
     # Selecciona los recursos que cumplen un predicado.
     #
     # @param tipo [Class] clase de recurso que se desea filtrar.
