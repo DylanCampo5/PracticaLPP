@@ -38,6 +38,39 @@ module Emergencias
         @pacientes_asignados = []
       end
 
+      # Modifica el número de camas del área.
+      #
+      # @param camas [Integer] nuevo número de camas.
+      # @return [Integer] número de camas asignado.
+      # @raise [ArgumentError] si no es un entero positivo o es inferior
+      #   al número de pacientes ya asignados.
+      def numero_camas=(camas)
+        unless camas.is_a?(Integer) && camas.positive?
+          raise ArgumentError, 'El número de camas debe ser un entero positivo'
+        end
+
+        if camas < @pacientes_asignados.length
+          raise ArgumentError, 'Hay más pacientes asignados que camas'
+        end
+
+        @numero_camas = camas
+      end
+
+      # Modifica los niveles SET compatibles con el área.
+      #
+      # @param niveles [Array<Integer>] niveles entre NIVEL_I y NIVEL_V.
+      # @return [Array<Integer>] niveles asignados.
+      # @raise [ArgumentError] si algún nivel no es válido.
+      def niveles_compatibles=(niveles)
+        validos = [NIVEL_I, NIVEL_II, NIVEL_III, NIVEL_IV, NIVEL_V]
+
+        unless niveles.is_a?(Array) && niveles.all? { |nivel| validos.include?(nivel) }
+          raise ArgumentError, 'Los niveles de triaje no son válidos'
+        end
+
+        @niveles_compatibles = niveles.dup.freeze
+      end
+
       # Comprueba si un nivel SET es compatible con el área.
       #
       # @param nivel [Integer] nivel de triaje que se desea comprobar.
