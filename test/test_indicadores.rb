@@ -420,4 +420,28 @@ class TestIndicadores < Minitest::Test
 
     assert_in_delta 0.25, resultado, 0.001
   end
+
+  # Comprueba que el indicador de presión ignora las áreas no disponibles.
+  #
+  # @return [void]
+  def test_indicador_presion_asistencial_ignora_areas_no_disponibles
+    area = registrar_area(Emergencias::Recursos::Triaje, 'TRI-1', camas: 2)
+    cerrada = registrar_area(Emergencias::Recursos::Triaje, 'TRI-2', camas: 6)
+    area.asignar_paciente(
+      Emergencias::Paciente.new(identificador: 'PAC-1', nivel_triaje: Emergencias::NIVEL_III)
+    )
+    cerrada.estado = :no_disponible
+
+    assert_in_delta 0.5, @servicio.indicador_presion_asistencial, 0.001
+  end
+
+  # Comprueba que sin camas disponibles el indicador de presión vale cero.
+  #
+  # @return [void]
+  def test_indicador_presion_asistencial_sin_camas_disponibles
+    area = registrar_area(Emergencias::Recursos::Triaje, 'TRI-1', camas: 2)
+    area.estado = :no_disponible
+
+    assert_equal 0.0, @servicio.indicador_presion_asistencial
+  end
 end
