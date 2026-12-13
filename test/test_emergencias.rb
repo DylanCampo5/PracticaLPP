@@ -6,7 +6,7 @@ require_relative 'test_helper'
 # Define las pruebas generales de la gema.
 class TestEmergencias < Minitest::Test
   def test_la_version_esta_definida
-    assert_equal '0.4.0', Emergencias::VERSION
+    assert_equal '0.5.0', Emergencias::VERSION
   end
 end
 
