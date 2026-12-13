@@ -214,4 +214,67 @@ class TestRecurso < Minitest::Test
                     :<,
                     Emergencias::Recursos::Recurso
   end
+
+  # Comprueba que el constructor ejecuta el bloque con el recurso.
+  def test_constructor_con_bloque_que_recibe_el_recurso
+    recurso = Emergencias::Recursos::Recurso.new(identificador: 'R-002') do |r|
+      r.nombre = 'Sala configurada'
+      r.estado = :ocupado
+    end
+
+    assert_equal 'Sala configurada', recurso.nombre
+    assert_equal :ocupado, recurso.estado
+  end
+
+  # Comprueba que un bloque sin parámetros se evalúa dentro del recurso.
+  def test_constructor_con_bloque_sin_parametros
+    recurso = Emergencias::Recursos::Recurso.new do
+      self.nombre = 'Evaluado con instance_eval'
+    end
+
+    assert_equal 'Evaluado con instance_eval', recurso.nombre
+  end
+
+  # Comprueba que el bloque es opcional.
+  def test_constructor_sin_bloque
+    assert_equal 'R-001', @recurso.identificador
+  end
+
+  # Comprueba que el bloque ve la subclase ya construida.
+  def test_el_bloque_se_ejecuta_tras_construir_la_subclase
+    tripulantes = nil
+
+    Emergencias::Recursos::AmbulanciaSVB.new do |vehiculo|
+      tripulantes = vehiculo.tripulacion.length
+    end
+
+    assert_equal 1, tripulantes
+  end
+
+  # Comprueba que configurar devuelve el propio recurso.
+  def test_configurar_devuelve_el_recurso
+    assert_same @recurso, @recurso.configurar { |r| r.estado = :no_disponible }
+    assert_equal :no_disponible, @recurso.estado
+  end
+
+  # Comprueba el cambio de nombre y su validación.
+  def test_nombre_se_puede_cambiar_y_se_valida
+    @recurso.nombre = 'Nuevo nombre'
+
+    assert_equal 'Nuevo nombre', @recurso.nombre
+    assert_raises(ArgumentError) { @recurso.nombre = ' ' }
+    assert_raises(ArgumentError) { @recurso.nombre = nil }
+  end
+
+  # Comprueba el cambio de identificador y su validación.
+  def test_identificador_se_puede_cambiar_y_se_valida
+    @recurso.identificador = 'R-009'
+    assert_equal 'R-009', @recurso.identificador
+
+    @recurso.identificador = 9
+    assert_equal 9, @recurso.identificador
+
+    assert_raises(ArgumentError) { @recurso.identificador = '' }
+    assert_raises(ArgumentError) { @recurso.identificador = nil }
+  end
 end
