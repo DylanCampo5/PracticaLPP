@@ -39,6 +39,9 @@ require_relative 'emergencias/informe'
 # Cargamos el DSL de la gema.
 require_relative 'emergencias/dsl'
 
+# Cargamos el DSL declarativo de servicios de urgencias.
+require_relative 'emergencias/dsl_servicio'
+
 # Módulo principal de la gema.
 module Emergencias
   # Error general de la gema.
