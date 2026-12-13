@@ -280,4 +280,52 @@ class TestAreasAtencion < Minitest::Test
       area.asignar_paciente(paciente_dos)
     end
   end
+
+  # Comprueba que el bloque del constructor configura camas y niveles.
+  def test_constructor_con_bloque_configura_camas_y_niveles
+    area = Emergencias::Recursos::Triaje.new(identificador: 'TRI-9') do |a|
+      a.numero_camas = 6
+      a.niveles_compatibles = [Emergencias::NIVEL_IV, Emergencias::NIVEL_V]
+    end
+
+    assert_equal 6, area.numero_camas
+    assert_equal [Emergencias::NIVEL_IV, Emergencias::NIVEL_V], area.niveles_compatibles
+    assert area.compatible_con?(Emergencias::NIVEL_V)
+    refute area.compatible_con?(Emergencias::NIVEL_I)
+  end
+
+  # Comprueba que numero_camas= rechaza valores no válidos.
+  def test_numero_camas_se_valida
+    area = Emergencias::Recursos::Triaje.new(numero_camas: 2)
+
+    assert_raises(ArgumentError) { area.numero_camas = 0 }
+    assert_raises(ArgumentError) { area.numero_camas = -1 }
+    assert_raises(ArgumentError) { area.numero_camas = 'tres' }
+    assert_equal 2, area.numero_camas
+  end
+
+  # Comprueba que no se pueden reducir las camas por debajo de los pacientes.
+  def test_numero_camas_no_baja_de_los_pacientes_asignados
+    area = Emergencias::Recursos::Triaje.new(numero_camas: 2)
+    2.times do |i|
+      area.asignar_paciente(
+        Emergencias::Paciente.new(identificador: "P-#{i}", nivel_triaje: Emergencias::NIVEL_III)
+      )
+    end
+
+    assert_raises(ArgumentError) { area.numero_camas = 1 }
+    area.numero_camas = 3
+    assert_equal 3, area.numero_camas
+  end
+
+  # Comprueba que niveles_compatibles= valida los niveles y los protege.
+  def test_niveles_compatibles_se_valida
+    area = Emergencias::Recursos::Observacion.new
+
+    assert_raises(ArgumentError) { area.niveles_compatibles = [9] }
+    assert_raises(ArgumentError) { area.niveles_compatibles = Emergencias::NIVEL_III }
+
+    area.niveles_compatibles = [Emergencias::NIVEL_III]
+    assert_predicate area.niveles_compatibles, :frozen?
+  end
 end
