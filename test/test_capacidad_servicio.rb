@@ -72,7 +72,7 @@ class TestCapacidadServicio < Minitest::Test
     assert_same @area, area
     assert_equal 1, @area.pacientes_asignados.length
     assert_equal 1, @servicio.each_paciente.count
-    assert_in_delta 1.0, @servicio.indicador_presion_asistencial
+    assert_in_delta 0.5, @servicio.indicador_presion_asistencial
   end
 
   # Comprueba que sin área compatible el paciente queda en espera.

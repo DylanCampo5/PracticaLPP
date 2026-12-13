@@ -261,8 +261,8 @@ class TestIndicadores < Minitest::Test
 
   # Indicador de presión asistencial.
 
-  # Comprueba que el indicador calcula pacientes asignados
-  # respecto a las camas que permanecen libres.
+  # Comprueba que el indicador calcula la ocupación: pacientes
+  # asignados entre camas disponibles.
   #
   # @return [void]
   def test_indicador_presion_asistencial_calcula_cociente
@@ -285,7 +285,7 @@ class TestIndicadores < Minitest::Test
     area.asignar_paciente(paciente1)
     area.asignar_paciente(paciente2)
 
-    assert_in_delta 1.0, @servicio.indicador_presion_asistencial, 0.001
+    assert_in_delta 0.5, @servicio.indicador_presion_asistencial, 0.001
   end
 
   # Comprueba que el indicador devuelve cero cuando no hay pacientes.
@@ -301,11 +301,11 @@ class TestIndicadores < Minitest::Test
     assert_equal 0.0, @servicio.indicador_presion_asistencial
   end
 
-  # Comprueba que el indicador devuelve infinito cuando todas las camas
-  # están ocupadas y existen pacientes asignados.
+  # Comprueba que el indicador vale 1.0 cuando todas las camas están
+  # ocupadas.
   #
   # @return [void]
-  def test_indicador_presion_asistencial_sin_camas_libres
+  def test_indicador_presion_asistencial_con_todas_las_camas_ocupadas
     area = registrar_area(
       Emergencias::Recursos::Triaje,
       'TRI-1',
@@ -325,7 +325,7 @@ class TestIndicadores < Minitest::Test
     area.asignar_paciente(paciente1)
     area.asignar_paciente(paciente2)
 
-    assert_equal Float::INFINITY, @servicio.indicador_presion_asistencial
+    assert_in_delta 1.0, @servicio.indicador_presion_asistencial, 0.001
   end
 
   # Comprueba el comportamiento cuando no hay áreas ni pacientes.

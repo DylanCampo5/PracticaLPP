@@ -17,14 +17,14 @@ module Emergencias
     #
     # - personal_por_cama: mínimo de personal asistencial por cama.
     # - cobertura_vehiculos: cobertura mínima de las tripulaciones.
-    # - presion_asistencial: valor a partir del cual el servicio se
-    #   considera saturado (más pacientes asignados que camas libres).
+    # - presion_asistencial: ocupación a partir de la cual el servicio se
+    #   considera saturado (0.85 equivale al 85 % de las camas ocupadas).
     #
     # @return [Hash<Symbol, Float>] umbrales por defecto.
     UMBRALES_CAPACIDAD = {
       personal_por_cama: 0.5,
       cobertura_vehiculos: 1.0,
-      presion_asistencial: 1.0
+      presion_asistencial: 0.85
     }.freeze
 
     # Reglas que disparan una alerta de capacidad.

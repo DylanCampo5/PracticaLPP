@@ -95,27 +95,24 @@ module Emergencias
 
     # Calcula el indicador de presión asistencial.
     #
-    # Relaciona el número de pacientes asignados a las áreas de atención
-    # con el número de camas que permanecen libres en dichas áreas.
+    # Es la ocupación de las áreas de atención: relaciona los pacientes
+    # con área asignada con las camas disponibles. Se consideran
+    # disponibles las camas de las áreas que no están en estado
+    # no_disponible. Como una cama no admite más de un paciente, el
+    # resultado está entre 0.0 (sin ocupación) y 1.0 (todas ocupadas).
     #
     # Utiliza transformaciones de Enumerable para calcular ambos valores.
     #
-    # @return [Float] cociente entre pacientes asignados y camas libres.
-    #   Devuelve 0.0 si no hay pacientes ni camas libres.
-    #   Devuelve Float::INFINITY si hay pacientes y ninguna cama libre.
+    # @return [Float] cociente entre pacientes asignados y camas
+    #   disponibles; 0.0 si no hay camas disponibles.
     def indicador_presion_asistencial
-      pacientes_asignados = each_area.sum do |area|
-        area.pacientes_asignados.length
-      end
+      areas_disponibles = each_area.reject { |area| area.estado == :no_disponible }
 
-      camas_libres = each_area.sum do |area|
-        [area.numero_camas - area.pacientes_asignados.length, 0].max
-      end
+      camas = areas_disponibles.sum(&:numero_camas)
+      return 0.0 if camas.zero?
 
-      return 0.0 if pacientes_asignados.zero? && camas_libres.zero?
-      return Float::INFINITY if camas_libres.zero?
-
-      pacientes_asignados.to_f / camas_libres
+      pacientes = areas_disponibles.sum { |area| area.pacientes_asignados.length }
+      pacientes.to_f / camas
     end
 
     # Crea una función que compone varias funciones en orden.
