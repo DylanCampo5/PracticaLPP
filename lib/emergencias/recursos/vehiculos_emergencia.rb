@@ -49,6 +49,19 @@ module Emergencias
         validar_tripulacion!
       end
 
+      # Modifica la base de operaciones del vehículo.
+      #
+      # @param base [String] nueva base de operaciones.
+      # @return [String] base asignada.
+      # @raise [ArgumentError] si la base está vacía.
+      def base_operaciones=(base)
+        unless base.is_a?(String) && !base.strip.empty?
+          raise ArgumentError, 'La base de operaciones no puede estar vacía'
+        end
+
+        @base_operaciones = base
+      end
+
       # Devuelve una representación textual del vehículo.
       #
       # Añade al texto del recurso la base de operaciones y la tripulación.
