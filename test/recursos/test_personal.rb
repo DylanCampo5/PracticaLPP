@@ -235,4 +235,31 @@ class TestPersonal < Minitest::Test
     assert_operator primero, :<, segundo
     assert_operator segundo, :>, primero
   end
+
+  # Comprueba que el bloque del constructor configura turno y especialidad.
+  def test_constructor_con_bloque_configura_turno_y_especialidad
+    medico = Emergencias::Recursos::MedicoUrgencias.new(identificador: 'MED-9') do |m|
+      m.turno = :noche
+      m.especialidad = 'Cuidados críticos'
+    end
+
+    assert_equal :noche, medico.turno
+    assert_equal 'Cuidados críticos', medico.especialidad
+  end
+
+  # Comprueba que un bloque sin parámetros se evalúa en el miembro del personal.
+  def test_constructor_con_bloque_sin_parametros
+    enfermero = Emergencias::Recursos::Enfermero.new { self.turno = :tarde }
+
+    assert_equal :tarde, enfermero.turno
+  end
+
+  # Comprueba que turno= rechaza turnos que no existen.
+  def test_turno_se_valida
+    tes = Emergencias::Recursos::TES.new
+
+    assert_raises(ArgumentError) { tes.turno = :madrugada }
+    assert_raises(ArgumentError) { tes.turno = 'manana' }
+    assert_equal :manana, tes.turno
+  end
 end
