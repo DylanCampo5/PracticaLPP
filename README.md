@@ -86,8 +86,8 @@ de la capacidad:
 - `cobertura_vehiculos(turno:)`: cociente más bajo entre roles de la
   tripulación mínima (`VehiculoEmergencia.roles_minimos`) y el personal del
   turno, limitado a 1,0.
-- `indicador_presion_asistencial`: pacientes con área asignada entre camas
-  libres.
+- `indicador_presion_asistencial`: ocupación, pacientes con área asignada
+  entre camas disponibles (de 0.0 a 1.0).
 - `componer(*funciones)`: composición de funciones.
 
 Se usan desde el propio servicio:
@@ -101,6 +101,75 @@ servicio.capacidad_adecuada?(turno: :tarde)
 
 Los umbrales por defecto están en `ServicioUrgencias::UMBRALES_CAPACIDAD` y
 se pueden sustituir con `umbrales:`.
+
+## DSL declarativo de servicios de urgencias
+
+`Emergencias.servicio_urgencias` (o `servicio_urgencias` tras
+`include Emergencias::Sintaxis`) construye un `ServicioUrgencias` a partir de
+bloques que se evalúan con `instance_eval`, sin pasar el objeto como
+parámetro:
+
+```ruby
+include Emergencias::Sintaxis
+
+servicio = servicio_urgencias nombre: 'Hospital Universitario', identificador: 1 do
+  area nombre: 'Sala de Triaje A' do
+    identificador 101
+    estado :libre
+    tipo :triaje            # :triaje, :reanimacion, :atencion_aguda,
+    camas 4                 # :atencion_rapida, :observacion
+    niveles_triaje 1, 2, 3
+  end
+
+  persona nombre: 'Dra. Nombre Apellido' do
+    identificador 201
+    estado :libre
+    rol :medico             # :medico, :enfermero, :tcae, :tes, :coordinador, :otro
+    turno :manana           # :manana, :tarde, :noche
+  end
+
+  vehiculo nombre: 'Ambulancia Alfa 1' do
+    identificador 301
+    estado :libre
+    tipo :soporte_vital_basico
+    base_de_operaciones 'Base Central Norte'
+    tripulacion 201         # identificadores de personal ya declarado
+  end
+
+  paciente nombre: 'Nombre Apellido' do
+    identificador 401
+    estado :estable         # :estable, :leve, :grave, :critico, :terminal
+    nivel :set_3            # :set_1 ... :set_5
+    hora '2026-12-02 12:00:00'
+  end
+end
+```
+
+Los pacientes se admiten en un área libre y compatible con su nivel. Un dato
+que falta, un valor desconocido, un identificador repetido o una tripulación
+que usa un identificador no declarado lanzan `ArgumentError`. `niveles_triaje`
+y `tripulacion` también aceptan un bloque que devuelve la lista.
+
+Los constructores de recursos admiten un bloque de configuración opcional, con
+o sin parámetro:
+
+```ruby
+Recursos::Triaje.new(identificador: 101) { |area| area.numero_camas = 6 }
+Recursos::Enfermero.new { self.turno = :noche }
+```
+
+### Estado del servicio en texto
+
+```ruby
+puts servicio.informe_texto
+servicio.mostrar_estado($stdout) { |elemento| elemento.estado == :libre }
+```
+
+El bloque es un predicado opcional que limita los elementos mostrados.
+`recursos_que(tipo) { ... }` selecciona recursos con otro predicado y
+`buscar_area_disponible(nivel) { ... }` admite una condición adicional.
+
+La presión asistencial es la ocupación de las áreas, de 0.0 a 1.0.
 
 ## Instalación y dependencias
 
