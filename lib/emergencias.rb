@@ -33,6 +33,9 @@ require_relative 'emergencias/indicadores'
 # Cargamos el servicio de urgencias de la práctica competencial.
 require_relative 'emergencias/servicio_urgencias'
 
+# Cargamos el formato de texto del estado del servicio.
+require_relative 'emergencias/informe'
+
 # Cargamos el DSL de la gema.
 require_relative 'emergencias/dsl'
 
