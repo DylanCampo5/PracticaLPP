@@ -302,4 +302,21 @@ class TestVehiculosEmergencia < Minitest::Test
       vehiculo.agregar_tripulante('No es personal')
     end
   end
+
+  # Comprueba que el bloque del constructor configura la base de operaciones.
+  def test_constructor_con_bloque_configura_la_base
+    vehiculo = Emergencias::Recursos::AmbulanciaSVB.new do |v|
+      v.base_operaciones = 'Base Sur'
+    end
+
+    assert_equal 'Base Sur', vehiculo.base_operaciones
+  end
+
+  # Comprueba que base_operaciones= rechaza valores vacíos.
+  def test_base_operaciones_se_valida
+    vehiculo = Emergencias::Recursos::AmbulanciaSVB.new
+
+    assert_raises(ArgumentError) { vehiculo.base_operaciones = '' }
+    assert_raises(ArgumentError) { vehiculo.base_operaciones = nil }
+  end
 end
