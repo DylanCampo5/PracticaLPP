@@ -25,6 +25,23 @@ module Emergencias
       # Permite comparar recursos mediante el identificador.
       include Comparable
 
+      # Crea un recurso y lo configura con un bloque opcional.
+      #
+      # El bloque se ejecuta cuando el recurso ya está completamente
+      # construido, también en las subclases. Si no recibe parámetros se
+      # evalúa dentro del recurso (instance_eval); si recibe uno, se le
+      # pasa el recurso.
+      #
+      # @param argumentos [Array] argumentos posicionales del constructor.
+      # @param opciones [Hash] argumentos con nombre del constructor.
+      # @yield [recurso] bloque de configuración opcional.
+      # @return [Recurso] recurso creado y configurado.
+      def self.new(*argumentos, **opciones, &configuracion)
+        recurso = super(*argumentos, **opciones, &nil)
+        recurso.configurar(&configuracion) if configuracion
+        recurso
+      end
+
       # Inicializa un recurso.
       #
       # @param nombre [String] nombre del recurso.
@@ -35,6 +52,42 @@ module Emergencias
         @nombre = nombre
         @identificador = identificador
         self.estado = estado
+      end
+
+      # Aplica un bloque de configuración al recurso.
+      #
+      # @yield [recurso] bloque que modifica el recurso.
+      # @return [Recurso] el propio recurso.
+      def configurar(&bloque)
+        bloque.arity.zero? ? instance_eval(&bloque) : bloque.call(self)
+        self
+      end
+
+      # Modifica el nombre del recurso.
+      #
+      # @param nuevo_nombre [String] nuevo nombre, no vacío.
+      # @return [String] nombre asignado.
+      # @raise [ArgumentError] si el nombre no es un texto no vacío.
+      def nombre=(nuevo_nombre)
+        unless nuevo_nombre.is_a?(String) && !nuevo_nombre.strip.empty?
+          raise ArgumentError, 'El nombre no puede estar vacío'
+        end
+
+        @nombre = nuevo_nombre
+      end
+
+      # Modifica el identificador del recurso.
+      #
+      # @param nuevo_identificador [String, Integer] nuevo identificador.
+      # @return [String, Integer] identificador asignado.
+      # @raise [ArgumentError] si el identificador está vacío.
+      def identificador=(nuevo_identificador)
+        unless (nuevo_identificador.is_a?(String) || nuevo_identificador.is_a?(Integer)) &&
+               !nuevo_identificador.to_s.strip.empty?
+          raise ArgumentError, 'El identificador no puede estar vacío'
+        end
+
+        @identificador = nuevo_identificador
       end
 
       # Modifica el estado del recurso.
