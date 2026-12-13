@@ -210,14 +210,38 @@ module Emergencias
 
     # Busca un área disponible compatible con un nivel de triaje.
     #
+    # Un bloque opcional actúa como predicado adicional: solo se
+    # consideran las áreas para las que devuelve true.
+    #
     # @param nivel_triaje [Integer] nivel SET del paciente.
+    # @yield [area] condición adicional que debe cumplir el área.
     # @return [Recursos::AreaAtencion, nil] área compatible o nil.
-    def buscar_area_disponible(nivel_triaje)
+    def buscar_area_disponible(nivel_triaje, &predicado)
+      predicado ||= ->(_area) { true }
+
       @areas.find do |area|
         area.estado == :libre &&
           area.compatible_con?(nivel_triaje) &&
-          area.pacientes_asignados.length < area.numero_camas
+          area.pacientes_asignados.length < area.numero_camas &&
+          predicado.call(area)
       end
+    end
+
+    # Selecciona los recursos que cumplen un predicado.
+    #
+    # @param tipo [Class] clase de recurso que se desea filtrar.
+    # @yield [recurso] condición que deben cumplir los recursos.
+    # @return [Array<Recursos::Recurso>] recursos que la cumplen.
+    # @raise [ArgumentError] si el tipo no es una clase de recurso o no
+    #   se proporciona el bloque.
+    def recursos_que(tipo = Recursos::Recurso, &predicado)
+      raise ArgumentError, 'Se necesita un bloque como predicado' unless predicado
+
+      unless tipo.is_a?(Class) && tipo <= Recursos::Recurso
+        raise ArgumentError, 'El tipo indicado no es una clase de recurso'
+      end
+
+      select { |recurso| recurso.is_a?(tipo) && predicado.call(recurso) }
     end
 
     # Registra un paciente con su nivel de triaje y hora de clasificación.
