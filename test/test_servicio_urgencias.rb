@@ -551,4 +551,40 @@ class TestServicioUrgencias < Minitest::Test
       )
     end
   end
+
+  # Comprueba que recursos_que filtra con un bloque como predicado.
+  def test_recursos_que_filtra_con_un_predicado
+    enfermero = Emergencias::Recursos::Enfermero.new(identificador: 'ENF-9', turno: :tarde)
+    medico = Emergencias::Recursos::MedicoUrgencias.new(identificador: 'MED-9')
+    @servicio.registrar_recurso(enfermero)
+    @servicio.registrar_recurso(medico)
+
+    de_tarde = @servicio.recursos_que(Emergencias::Recursos::Personal) { |p| p.turno == :tarde }
+    libres = @servicio.recursos_que { |recurso| recurso.estado == :libre }
+
+    assert_equal [enfermero], de_tarde
+    assert_includes libres, medico
+  end
+
+  # Comprueba los errores de recursos_que.
+  def test_recursos_que_valida_sus_argumentos
+    assert_raises(ArgumentError) { @servicio.recursos_que }
+    assert_raises(ArgumentError) { @servicio.recursos_que(String) { true } }
+  end
+
+  # Comprueba que buscar_area_disponible acepta un predicado adicional.
+  def test_buscar_area_disponible_con_predicado_adicional
+    triaje = Emergencias::Recursos::Triaje.new(identificador: 'TRI-9')
+    observacion = Emergencias::Recursos::Observacion.new(identificador: 'OBS-9')
+    @servicio.registrar_recurso(triaje)
+    @servicio.registrar_recurso(observacion)
+
+    sin_bloque = @servicio.buscar_area_disponible(Emergencias::NIVEL_III)
+    con_bloque = @servicio.buscar_area_disponible(Emergencias::NIVEL_III) do |area|
+      area.is_a?(Emergencias::Recursos::Observacion)
+    end
+
+    assert_same triaje, sin_bloque
+    assert_same observacion, con_bloque
+  end
 end
