@@ -588,4 +588,49 @@ class TestServicioUrgencias < Minitest::Test
     assert_same triaje, sin_bloque
     assert_same observacion, con_bloque
   end
+
+  # Comprueba que informe_texto devuelve el estado del servicio.
+  def test_informe_texto_describe_el_servicio
+    @servicio.registrar_recurso(
+      Emergencias::Recursos::Triaje.new(identificador: 101, nombre: 'Triaje A')
+    )
+
+    texto = @servicio.informe_texto
+
+    assert_equal Emergencias::Informe.generar(@servicio), texto
+    assert_includes texto, 'SERVICIO DE URGENCIAS: Urgencias Hospital General (ID: #SU-001)'
+    assert_includes texto, '• [ID: #101] Triaje A'
+  end
+
+  # Comprueba que el bloque de informe_texto actúa como predicado.
+  def test_informe_texto_con_predicado
+    @servicio.registrar_recurso(Emergencias::Recursos::Triaje.new(identificador: 101))
+    @servicio.registrar_recurso(
+      Emergencias::Recursos::Observacion.new(identificador: 102, estado: :no_disponible)
+    )
+
+    texto = @servicio.informe_texto { |elemento| elemento.estado == :libre }
+
+    assert_includes texto, '[1] ÁREAS DE ATENCIÓN (1)'
+    refute_includes texto, '#102'
+  end
+
+  # Comprueba que mostrar_estado escribe el informe en una salida.
+  def test_mostrar_estado_escribe_en_la_salida
+    salida = StringIO.new
+
+    @servicio.mostrar_estado(salida)
+
+    assert_equal "#{@servicio.informe_texto}\n", salida.string
+  end
+
+  # Comprueba que mostrar_estado también admite un predicado.
+  def test_mostrar_estado_con_predicado
+    @servicio.registrar_recurso(Emergencias::Recursos::Triaje.new(identificador: 101))
+    salida = StringIO.new
+
+    @servicio.mostrar_estado(salida) { |elemento| elemento.is_a?(Emergencias::Paciente) }
+
+    assert_includes salida.string, '[1] ÁREAS DE ATENCIÓN (0)'
+  end
 end
