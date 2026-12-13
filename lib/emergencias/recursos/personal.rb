@@ -38,6 +38,25 @@ module Emergencias
         @especialidad = especialidad
       end
 
+      # Modifica el turno de trabajo.
+      #
+      # @param nuevo_turno [Symbol] uno de los valores de TURNOS.
+      # @return [Symbol] turno asignado.
+      # @raise [ArgumentError] si el turno no es válido.
+      def turno=(nuevo_turno)
+        raise ArgumentError, 'Turno no válido' unless TURNOS.include?(nuevo_turno)
+
+        @turno = nuevo_turno
+      end
+
+      # Modifica la especialidad.
+      #
+      # @param nueva_especialidad [String, nil] nueva especialidad.
+      # @return [String, nil] especialidad asignada.
+      def especialidad=(nueva_especialidad)
+        @especialidad = nueva_especialidad
+      end
+
       # Devuelve una representación textual del miembro del personal.
       #
       # Añade al texto del recurso el turno y la especialidad.
