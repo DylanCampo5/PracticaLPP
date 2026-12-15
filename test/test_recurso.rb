@@ -277,4 +277,39 @@ class TestRecurso < Minitest::Test
     assert_raises(ArgumentError) { @recurso.identificador = '' }
     assert_raises(ArgumentError) { @recurso.identificador = nil }
   end
+
+  # Comprueba que se pueden comparar identificadores de distinto tipo.
+  def test_comparar_identificadores_de_distinto_tipo
+    numerico = Emergencias::Recursos::Recurso.new(identificador: 101)
+    textual = Emergencias::Recursos::Recurso.new(identificador: 'PE-1')
+
+    assert_equal(-1, numerico <=> textual)
+    assert_equal 1, textual <=> numerico
+  end
+
+  # Comprueba que los identificadores numéricos se comparan por valor.
+  def test_comparar_identificadores_numericos_por_valor
+    nueve = Emergencias::Recursos::Recurso.new(identificador: 9)
+    diez = Emergencias::Recursos::Recurso.new(identificador: 10)
+
+    assert_equal(-1, nueve <=> diez)
+    assert_operator nueve, :<, diez
+  end
+
+  # Comprueba que min, max y sort funcionan con identificadores mixtos.
+  def test_ordenar_recursos_con_identificadores_mixtos
+    recursos = [101, 'PE-1', 7, '1A', 20].map do |identificador|
+      Emergencias::Recursos::Recurso.new(identificador: identificador)
+    end
+
+    assert_equal [7, 20, 101, '1A', 'PE-1'], recursos.sort.map(&:identificador)
+    assert_equal 7, recursos.min.identificador
+    assert_equal 'PE-1', recursos.max.identificador
+  end
+
+  # Comprueba que comparar con algo que no es un recurso devuelve nil.
+  def test_comparar_con_un_objeto_que_no_es_recurso
+    assert_nil @recurso <=> 'R-001'
+    assert_nil @recurso <=> 1
+  end
 end
