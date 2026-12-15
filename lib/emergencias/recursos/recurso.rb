@@ -107,16 +107,19 @@ module Emergencias
 
       # Compara dos recursos mediante sus identificadores.
       #
-      # La comparación permite ordenar recursos de distintas subclases,
-      # siempre que sus identificadores sean comparables.
+      # La comparación permite ordenar recursos de distintas subclases y
+      # es un orden total: los identificadores numéricos van antes que los
+      # de texto, los números se ordenan por valor y los textos
+      # alfabéticamente. Así min, max y sort de Enumerable funcionan en un
+      # servicio con identificadores mixtos, como 101 y 'PE-1'.
       #
       # @param otro [Object] recurso con el que se compara.
       # @return [Integer, nil] -1, 0 o 1 según el orden,
-      #   o nil si el objeto no es un recurso comparable.
+      #   o nil si el objeto no es un recurso.
       def <=>(otro)
         return nil unless otro.is_a?(Recurso)
 
-        identificador <=> otro.identificador
+        clave_de_orden <=> otro.clave_de_orden
       end
 
       # Devuelve una representación textual del recurso.
@@ -161,6 +164,19 @@ module Emergencias
       # @return [Boolean] true si el estado es válido.
       def estado_valido?(valor)
         ESTADOS.include?(valor)
+      end
+
+      protected
+
+      # Clave con la que se ordenan los recursos.
+      #
+      # Los identificadores numéricos (grupo 0) preceden a los de texto
+      # (grupo 1), de modo que identificadores de distinto tipo siempre
+      # son comparables.
+      #
+      # @return [Array] grupo y valor del identificador.
+      def clave_de_orden
+        identificador.is_a?(Numeric) ? [0, identificador] : [1, identificador.to_s]
       end
 
       private
