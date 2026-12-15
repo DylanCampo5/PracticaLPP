@@ -633,4 +633,54 @@ class TestServicioUrgencias < Minitest::Test
 
     assert_includes salida.string, '[1] ÁREAS DE ATENCIÓN (0)'
   end
+
+  # Comprueba que la superclase del servicio es Object.
+  def test_la_superclase_del_servicio_es_object
+    assert_equal Object, Emergencias::ServicioUrgencias.superclass
+    assert_instance_of Emergencias::ServicioUrgencias, @servicio
+  end
+
+  # Comprueba la herencia múltiple: Enumerable e Indicadores como mixins.
+  def test_el_servicio_incluye_enumerable_e_indicadores
+    ancestros = Emergencias::ServicioUrgencias.ancestors
+
+    assert_equal [Emergencias::ServicioUrgencias, Emergencias::Indicadores, Enumerable],
+                 ancestros.take(3)
+    assert_includes ancestros, Object
+    refute_includes ancestros, Comparable
+  end
+
+  # Comprueba que el servicio es un Enumerable pero no un Comparable.
+  def test_el_servicio_es_enumerable
+    assert_kind_of Enumerable, @servicio
+    assert_kind_of Emergencias::Indicadores, @servicio
+    assert Enumerable === @servicio
+    refute_kind_of Comparable, @servicio
+  end
+
+  # Comprueba que Enumerable es un módulo y no una clase.
+  def test_enumerable_es_un_modulo
+    assert_instance_of Module, Enumerable
+    refute_kind_of Class, Enumerable
+    assert_includes Enumerable.instance_methods, :any?
+    assert_includes Enumerable.instance_methods, :min
+    assert_includes Enumerable.instance_methods, :max
+  end
+
+  # Comprueba qué módulo o clase aporta cada método del servicio.
+  def test_origen_de_los_metodos_heredados
+    assert_equal Emergencias::ServicioUrgencias,
+                 Emergencias::ServicioUrgencias.instance_method(:each).owner
+    assert_equal Enumerable, Emergencias::ServicioUrgencias.instance_method(:max).owner
+    assert_equal Enumerable, Emergencias::ServicioUrgencias.instance_method(:any?).owner
+    assert_equal Emergencias::Indicadores,
+                 Emergencias::ServicioUrgencias.instance_method(:componer).owner
+  end
+
+  # Comprueba que el servicio responde a los métodos de Enumerable.
+  def test_el_servicio_responde_a_los_metodos_de_enumerable
+    %i[any? all? none? min max minmax min_by max_by sort map select count first].each do |metodo|
+      assert_respond_to @servicio, metodo
+    end
+  end
 end
